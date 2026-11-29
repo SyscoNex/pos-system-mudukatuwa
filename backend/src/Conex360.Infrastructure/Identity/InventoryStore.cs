@@ -10,7 +10,7 @@ using MySqlConnector;
 
 namespace Conex360.Infrastructure.Identity;
 
-public sealed partial class InventoryStore(Database database, AuthPolicy auth, InventorySettings settings, TimeProvider clock) : IInventoryStore, IStockOperations, IManufacturingStore
+public sealed partial class InventoryStore(Database database, AuthPolicy auth, InventorySettings settings, TimeProvider clock) : IInventoryStore, IStockOperations, IManufacturingStore, IPosStore
 {
     private static AppFailure Invalid(string message) => new(400, "INVALID_INVENTORY", message);
     private static AppFailure Missing() => new(404, "NOT_FOUND", "The stock record or warehouse is unavailable.");
@@ -100,9 +100,10 @@ public sealed partial class InventoryStore(Database database, AuthPolicy auth, I
             r.GetString(3), r.GetString(4), r.GetBoolean(5)), ("id", id));
 
     public Task<IReadOnlyList<InventoryWarehouse>> WarehousesAsync(SessionData session, CancellationToken ct) =>
-        InScope(session, false, s => s.List("SELECT w.id,w.branch_id,w.name,w.row_version FROM warehouses w WHERE " +
+        InScope(session, false, s => s.List("SELECT w.id,w.branch_id,w.name,w.row_version,w.is_default,br.name FROM warehouses w JOIN branches br ON br.tenant_id=w.tenant_id AND br.company_id=w.company_id AND br.id=w.branch_id WHERE " +
             WarehouseAccess + " AND w.is_active=1 AND EXISTS (SELECT 1 FROM branches b WHERE b.tenant_id=w.tenant_id AND b.company_id=w.company_id AND b.id=w.branch_id AND b.is_active=1) ORDER BY w.name,w.id",
-            r => new InventoryWarehouse(r.GetUInt64(0), r.GetUInt64(1), r.GetString(2), r.GetUInt64(3))), ct);
+            r => new InventoryWarehouse(r.GetUInt64(0), r.GetUInt64(1), r.GetString(2), r.GetUInt64(3))
+            { IsDefault = r.GetBoolean(4), OutletName = r.GetString(5) }), ct);
 
     private sealed record Item(ulong Version, ulong UnitVersion, string Sku, string Name, string UnitCode, string UnitName,
         decimal Factor, bool Discrete, bool BaseDiscrete, string Tracking, bool ExpiryRequired);

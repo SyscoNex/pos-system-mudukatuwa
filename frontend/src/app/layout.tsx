@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./auth.css";
+import "./pos.css";
 
 export const metadata: Metadata = {
   title: "Conex360 · Your business, connected",

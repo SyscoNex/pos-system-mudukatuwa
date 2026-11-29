@@ -88,6 +88,9 @@ export function safeReturnPath(value: string | null): string {
   return [
     "/app",
     "/settings/business",
+    "/settings/customers",
+    "/pos",
+    "/pos/sales",
     "/settings/outlets",
     "/settings/warehouses",
     "/settings/users",

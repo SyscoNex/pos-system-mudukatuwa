@@ -38,6 +38,7 @@ public static class InventoryEndpoints
 
         if (!app.Services.GetRequiredService<InventorySettings>().Enabled) group.ExcludeFromDescription();
         group.MapStockOperations(app.Services.GetRequiredService<InventorySettings>().StockOperationsEnabled);
+        app.MapPos(app.Services.GetRequiredService<InventorySettings>().PosEnabled);
         group.MapManufacturing(app.Services.GetRequiredService<InventorySettings>().ManufacturingEnabled);
     }
 }

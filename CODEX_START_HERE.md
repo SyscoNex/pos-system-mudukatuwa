@@ -1,6 +1,6 @@
 # Conex360 — continue from the foundation
 
-P1-06 is accepted. P1-07 is complete with approved isolated 0012 execution and browser verification. Stop before P1-08 for owner review. [Handoff](docs/29_MANUFACTURING_IMPLEMENTATION.md) · [Migration review](docs/30_P1_07_DATABASE_REVIEW.md)
+P1-07 is accepted. P1-08 is complete and review POS is enabled after approved isolated migration and verification. Stop for owner review before P1-09. [POS implementation](docs/31_POS_IMPLEMENTATION.md) · [Database and policy review](docs/32_P1_08_DATABASE_REVIEW.md)
 
 P1-05 is accepted. P1-06 schema 0011 and focused tests are verified under the isolated execution approval. Stop before P1-07 for owner review. [Handoff](docs/27_STOCK_OPERATIONS_IMPLEMENTATION.md) · [Database review](docs/28_P1_06_DATABASE_REVIEW.md)
 

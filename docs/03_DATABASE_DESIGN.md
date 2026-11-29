@@ -58,7 +58,7 @@ Columns below describe essential design fields, not executable DDL or a complete
 | 32 | sales_invoices | shares document PK; optional customer, customer/business/address snapshots, subtotal/discount/total; immediate online sale only; selling warehouse from document |
 | 33 | customer_returns | shares document PK; original sales_invoice FK, reason and return total; original customer/snapshots validated |
 | 34 | customer_return_lines | shares return document_line PK; original sale document/line and original issue entry reference, disposition, return amount; one line per original lot issue allocation |
-| 35 | payments | original sales_invoice FK, optional linked return FK for refund, direction IN/OUT, method CASH/CARD_MANUAL/BANK_MANUAL, tender/change/applied amount, safe reference, actor/time/operation UUID, optional original payment for correction |
+| 35 | payments | original sales_invoice FK, optional linked return FK for refund, direction IN/REFUND, method CASH/CARD_MANUAL/BANK_MANUAL, tender/change/applied amount, actor/time and optional operation UUID/hash for independently posted payment facts |
 | 36 | audit_events | immutable scoped actor/action/entity/time/reason/correlation and redacted details; all business mutations, grants and corrections |
 | 37 | security_events | NEW; global authentication/session events, optional user, action/outcome/time/correlation; no tenant business payload; restricted support access and retention |
 | 38 | idempotency_keys | scoped actor/command/key, canonical request hash, response/result references and completion; effects/result commit together; no Phase 1 automatic TTL deletion |

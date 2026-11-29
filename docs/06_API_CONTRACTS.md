@@ -37,9 +37,9 @@ Implemented foundation conventions: private/no-store API responses, safe problem
 | POST /stock-adjustments, /stock-waste | Admin, reason and cost/reservation rules |
 | POST /stock-counts; POST /stock-counts/{id}/complete or /cancel | Logical freeze/snapshot, Admin variance posting or audited release |
 | POST /manufacturing/runs | Completed actual input/output transaction; no WIP/order planning |
-| POST /sales/quote, /sales/checkout | Server price/discount math and once-only online sale/manual payments |
+| POST /pos/quote, /pos/sales | Server price/discount math and once-only online sale/manual payments |
 | GET /sales/{id}/receipt | Posted immutable snapshots; reprints audited |
-| POST /sales/{id}/payments, /sales/{id}/returns | Original-source locks and cumulative amount/quantity caps |
+| POST /pos/sales/{id}/payments, /pos/sales/{id}/returns | Original-source locks and cumulative amount/quantity caps |
 | POST /sales/{id}/refunds | Manual confirmed refund linked to return and capped by recorded receipts |
 | GET /reports/{allowlistedKey}, /audit | Authorized bounded operational views; CSV escaping where enabled |
 

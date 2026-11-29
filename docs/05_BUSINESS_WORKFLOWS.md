@@ -31,10 +31,10 @@ Print/render receipt only after commit; printer failure leaves a completed sale 
 No register hardware identity, shift float/closing, promotions, wholesale delivery/invoice split or payment capture integration initially.
 
 ## Manual payments and outstanding sales
-payments records money the operator confirms received/refunded; it is not a journal or provider confirmation. Cash stores tendered/change/applied; noncash has no change. Record multiple/partial payments with exact amount, method, safe reference, actor and immutable operation UUID.
+payments records money the operator confirms received/refunded; it is not a journal or provider confirmation. Cash stores tendered/change/applied; noncash has no change. Record multiple or partial payments with exact amount, method and actor. Independently posted payments have an immutable operation UUID. Initial payments are covered by the sale operation.
 Every payment links the original sale; refunds also link authorized return evidence. No PAN/CVV. A manual-card label records operator evidence only, not bank verification.
-Operational sale outstanding = original sale total - posted return totals - net recorded payments (incoming minus outgoing, including explicit payment corrections). Positive is unpaid, negative is credit awaiting permitted resolution; do not silently discard credit or auto-transfer it to another sale. Unpaid sales require an identified customer and approved business policy; no credit-limit/AR engine.
-Lock original sale/payment/return sources before amount caps. Corrections append opposite-direction linked records; never edit a paid flag or erase a payment. Supplier balances and cross-sale credit settlement are future scope.
+Operational sale outstanding = original sale total - posted return totals - net recorded payments (incoming minus refunds). Positive is unpaid, negative is credit awaiting permitted resolution; do not silently discard credit or auto-transfer it to another sale. Unpaid sales require an identified customer and approved business policy; no credit-limit/AR engine.
+Calculate caps under the existing company transaction lock. Payment corrections, supplier balances and cross-sale credit settlement are future scope.
 
 ## Sales return/refund
 Require original sale and identifiable original issue lot allocation initially. Lock source sale/lines/issues and cumulative prior returns. Use original conversion, net unit amount/discount and issue cost, with deterministic final residual; cap physical returns and return credit separately.
