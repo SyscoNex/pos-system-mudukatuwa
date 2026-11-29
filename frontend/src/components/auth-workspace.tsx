@@ -39,8 +39,14 @@ import {
 import { CatalogPanel } from "./catalog-panel";
 import { InventoryPanel, type InventoryMode } from "./inventory-panel";
 import { StockOperationsPanel, type StockMode } from "./stock-operations-panel";
+import { PosCashier } from "./pos-cashier";
+import { PosSales } from "./pos-sales";
+import { PosCustomers } from "./pos-customers";
 import { ManufacturingPanel } from "./manufacturing-panel";
 type Mode =
+  | "pos"
+  | "sales"
+  | "customers"
   | "manufacturing"
   | "login"
   | "home"
@@ -75,6 +81,14 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       {children}
     </label>
   );
+}
+
+function clearPendingCheckout() {
+  try {
+    sessionStorage.removeItem("conex360.pos.pending");
+  } catch {
+    /* Storage may be disabled. */
+  }
 }
 
 export function AuthWorkspace({
@@ -173,12 +187,14 @@ export function AuthWorkspace({
       } catch (e) {
         if (!live || current !== generation.current) return;
         if (e instanceof ApiError && e.code === "CONTEXT_CHANGED") {
+          clearPendingCheckout();
           setSession(null);
           setBusiness(null);
           window.location.reload();
           return;
         }
         if (e instanceof ApiError && e.status === 401) {
+          clearPendingCheckout();
           setSession(null);
           setBusiness(null);
           if (
@@ -273,6 +289,7 @@ export function AuthWorkspace({
   const logout = () =>
     void action(async () => {
       await api<void>("/auth/logout", { method: "POST" });
+      clearPendingCheckout();
 
       setSession(null);
       setBusiness(null);
@@ -431,6 +448,14 @@ export function AuthWorkspace({
         <nav aria-label="Application">
           {session.selectedMembershipId && !session.user.mustChangePassword && (
             <Link
+              href="/pos"
+              aria-current={mode === "pos" ? "page" : undefined}
+            >
+              Point of sale
+            </Link>
+          )}
+          {session.selectedMembershipId && !session.user.mustChangePassword && (
+            <Link
               href="/inventory/manufacturing"
               aria-current={mode === "manufacturing" ? "page" : undefined}
             >
@@ -558,6 +583,19 @@ export function AuthWorkspace({
           </details>
         </header>
         <main id="workspace-main" className="private-main">
+          {mode === "pos" && business && (
+            <PosCashier
+              key={session.contextVersion}
+              session={session}
+              business={business}
+            />
+          )}
+          {mode === "sales" && business && (
+            <PosSales key={session.contextVersion} session={session} />
+          )}
+          {mode === "customers" && business && (
+            <PosCustomers key={session.contextVersion} session={session} />
+          )}
           {mode === "manufacturing" && business && (
             <ManufacturingPanel
               key={session.contextVersion}

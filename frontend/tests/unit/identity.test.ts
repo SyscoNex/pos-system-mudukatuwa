@@ -8,8 +8,10 @@ test("return paths allow only supported internal destinations", () => {
     "/\\attacker.invalid",
     "javascript:alert(1)",
     null,
-    "/pos",
+    "/pos/customer-display",
+    "/pos?next=https://attacker.invalid",
   ])
     assert.equal(safeReturnPath(path), "/app");
   assert.equal(safeReturnPath("/settings/business"), "/settings/business");
+  assert.equal(safeReturnPath("/pos"), "/pos");
 });

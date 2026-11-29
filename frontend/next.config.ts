@@ -32,6 +32,8 @@ const config: NextConfig = {
         "/app",
         "/settings/:path*",
         "/inventory/:path*",
+        "/pos",
+        "/pos/:path*",
         "/account/:path*",
         "/select-business",
       ].map((source) => ({

@@ -1,4 +1,6 @@
-# Decision log — Phase 1
+# Decision log
+
+P1-08 application implementation is authorized. The proposed exact commercial rounding, Administrator discounts, identified-customer outstanding sales, scoped manual payments and returns, dual-monitor opener handshake and isolated migration execution were approved on 29 November 2026. Execution was limited to conex360-auth-review and conex360-p108-clean. Both migrations and focused MySQL tests passed. The two-window checkout, reprint, return and refund browser workflow passed before review POS was enabled. Physical monitor and thermal printer acceptance remain client UAT. [P1-08 policy and SQL review](32_P1_08_DATABASE_REVIEW.md) — Phase 1
 
 P35 (approved and verified, 29 November 2026). SysConex approved migration 0012, the scoped runtime grant and two isolated targets. P1-07 uses actual same-warehouse materials, one tracked or SYSTEM output, exact carried input value and one-hop tracked lot trace. Both database installations, focused integrity tests and the browser production workflow passed. [Migration and policy review](30_P1_07_DATABASE_REVIEW.md) · [Implementation results](29_MANUFACTURING_IMPLEMENTATION.md)
 

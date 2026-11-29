@@ -1,6 +1,6 @@
 # Phase 1 roadmap
 
-P1-06 is accepted. P1-07 is complete with the approved upgrade, private clean installation, MySQL integrity and browser workflow verified. P1-08 follows owner review. [Current handoff](29_MANUFACTURING_IMPLEMENTATION.md)
+P1-07 is accepted. P1-08 is complete and review POS is enabled after approved isolated migration and verification. Stop for owner review before P1-09. [POS implementation](31_POS_IMPLEMENTATION.md) · [Database and policy review](32_P1_08_DATABASE_REVIEW.md)
 
 P1-05 is accepted. P1-06 is complete with the approved upgrade, private clean install, MySQL integrity and browser workflow verified. P1-07 follows owner review. [Current handoff](27_STOCK_OPERATIONS_IMPLEMENTATION.md)
 

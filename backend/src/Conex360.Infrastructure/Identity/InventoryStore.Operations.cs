@@ -175,12 +175,18 @@ public sealed partial class InventoryStore
     }
 
     private sealed record ProductionTag(string Role, int? Group);
+    private sealed record SaleTag(int Group, decimal Price, decimal Gross, decimal Net, string? Reason);
 
     private static Task<ulong> MakeLine(Scope s, ulong doc, ulong warehouse, int index, StockUnit unit, StockLot? lot,
-        string condition, decimal entered, decimal quantity, decimal value, decimal unitCost = 0, ProductionTag? production = null)
+        string condition, decimal entered, decimal quantity, decimal value, decimal unitCost = 0, ProductionTag? production = null, SaleTag? sale = null)
     {
         var columns = production is null ? "" : ",production_role,production_input_group";
         var values = production is null ? "" : ",@role,@group";
+        if (sale is not null)
+        {
+            columns += ",sale_line_group,selling_unit_price,sale_gross,sale_net,sale_override_reason";
+            values += ",@saleGroup,@price,@gross,@net,@reason";
+        }
         return s.Insert($"""
             INSERT INTO document_lines(tenant_id,company_id,document_id,warehouse_id,item_id,item_unit_id,lot_id,line_number,
               sku,item_name,unit_code,unit_name,lot_code,supplier_lot,manufactured_on,expires_on,stock_condition,entered_quantity,
@@ -191,7 +197,8 @@ public sealed partial class InventoryStore
             ("sku", unit.Sku), ("name", unit.ItemName), ("code", unit.Code), ("unitName", unit.Name), ("batch", lot?.Code ?? ""),
             ("supplier", lot?.Supplier), ("manufactured", lot?.Manufactured), ("expiry", lot?.Expiry), ("condition", condition),
             ("entered", entered), ("factor", unit.Factor), ("quantity", quantity), ("value", value), ("unitCost", unitCost),
-            ("role", production?.Role), ("group", production?.Group));
+            ("role", production?.Role), ("group", production?.Group), ("saleGroup", sale?.Group), ("price", sale?.Price),
+            ("gross", sale?.Gross), ("net", sale?.Net), ("reason", sale?.Reason));
     }
 
     private static async Task<ulong> MoveLine(Scope s, ulong doc, ulong warehouse, int index, ulong bucket, StockUnit unit,

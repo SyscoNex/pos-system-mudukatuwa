@@ -63,6 +63,7 @@ services:
       Catalog__Enabled: "true"
       Inventory__Enabled: "${CONEX360_REVIEW_INVENTORY_ENABLED:-true}"
       Inventory__StockOperationsEnabled: "${CONEX360_REVIEW_STOCK_OPERATIONS_ENABLED:-false}"
+      Inventory__PosEnabled: "${CONEX360_REVIEW_POS_ENABLED:-false}"
       Inventory__ManufacturingEnabled: "${CONEX360_REVIEW_MANUFACTURING_ENABLED:-false}"
       Authentication__AllowInsecureDevelopmentCookies: "true"
       Authentication__AllowedOrigins__0: http://127.0.0.1:3602

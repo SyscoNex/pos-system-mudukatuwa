@@ -20,7 +20,7 @@ public sealed class IdentityHttpTests
     public async Task ProtectedEndpointsDefaultDenyAndNeverRedirectToHtml()
     {
         await using var factory = new Factory(); using var c = factory.CreateClient();
-        foreach (var path in new[] { "/api/v1/auth/session", "/api/v1/business/", "/api/v1/business/logo" })
+        foreach (var path in new[] { "/api/v1/auth/session", "/api/v1/business/", "/api/v1/business/logo", "/api/v1/pos/sales", "/api/v1/pos/customers" })
         {
             var response = await c.GetAsync(path);
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

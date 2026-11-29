@@ -1,6 +1,6 @@
 # AGENTS.md — Conex360 Phase 1
 
-P1-06 is accepted. P1-07 and its approved migration 0012, scoped runtime grants and isolated tests are complete. Stop before P1-08 for owner review. Preserve Workbench on localhost:3307, historical references, and SchoolGrid. [Current handoff](docs/29_MANUFACTURING_IMPLEMENTATION.md) · [SQL review](docs/30_P1_07_DATABASE_REVIEW.md)
+P1-07 is accepted. P1-08 is complete and review POS is enabled after approved isolated migration and verification. Stop for owner review before P1-09. [POS implementation](docs/31_POS_IMPLEMENTATION.md) · [Database and policy review](docs/32_P1_08_DATABASE_REVIEW.md) Preserve Workbench on localhost:3307 and exclude SchoolGrid and production.
 
 P1-05 is accepted. P1-06 implementation and separate 0010–0011 execution were approved for conex360-auth-review and private conex360-p106-clean. Both schema installations passed. Stop before P1-07. Preserve read-only Workbench on localhost:3307 and exclude SchoolGrid and production. [Current implementation](docs/27_STOCK_OPERATIONS_IMPLEMENTATION.md) · [SQL review](docs/28_P1_06_DATABASE_REVIEW.md)
 

@@ -5,6 +5,7 @@ namespace Conex360.Application.Inventory;
 
 public sealed class InventorySettings
 {
+    public bool PosEnabled { get; set; }
     public bool ManufacturingEnabled { get; set; }
     public bool StockOperationsEnabled { get; set; }
     public bool Enabled { get; set; }
@@ -20,7 +21,11 @@ public sealed record ReceiptInput(Guid OperationId, ulong WarehouseId, ulong War
 public sealed record ReceiptPreviewLine(string Sku, string Name, decimal BaseQuantity, decimal BaseUnitCost, decimal CarriedValue);
 public sealed record ReceiptPreview(IReadOnlyList<ReceiptPreviewLine> Lines, decimal DisplayTotal, string Currency);
 public sealed record PostedReceipt(ulong Id, string Number);
-public sealed record InventoryWarehouse(ulong Id, ulong BranchId, string Name, ulong Version);
+public sealed record InventoryWarehouse(ulong Id, ulong BranchId, string Name, ulong Version)
+{
+    public bool IsDefault { get; init; }
+    public string? OutletName { get; init; }
+}
 
 public sealed record StockRow(ulong Id, ulong WarehouseId, string Warehouse, string Sku, string Product,
     string BaseUnit, string Lot, DateOnly? ManufacturedOn, DateOnly? ExpiresOn, string Condition,

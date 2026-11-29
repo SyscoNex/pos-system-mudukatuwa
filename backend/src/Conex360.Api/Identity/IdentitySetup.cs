@@ -29,7 +29,7 @@ public static class IdentitySetup
         var catalog = configuration.GetSection("Catalog").Get<CatalogSettings>() ?? new();
         var inventory = configuration.GetSection("Inventory").Get<InventorySettings>() ?? new();
         db.MinimumSchemaVersion = inventory.Enabled
-            ? inventory.ManufacturingEnabled ? 12 : inventory.StockOperationsEnabled ? 11 : 9
+            ? inventory.PosEnabled ? 14 : inventory.ManufacturingEnabled ? 12 : inventory.StockOperationsEnabled ? 11 : 9
             : catalog.Enabled ? 7 : organization.Enabled ? 5 : 2;
         var insecure = environment.IsDevelopment() && policy.AllowInsecureDevelopmentCookies;
         if (!environment.IsDevelopment() && db.AllowUnverifiedDevelopmentTls)
@@ -55,6 +55,7 @@ public static class IdentitySetup
         services.AddSingleton<IInventoryStore>(s => s.GetRequiredService<InventoryStore>());
         services.AddSingleton<IStockOperations>(s => s.GetRequiredService<InventoryStore>());
         services.AddSingleton<IManufacturingStore>(s => s.GetRequiredService<InventoryStore>());
+        services.AddSingleton<IPosStore>(s => s.GetRequiredService<InventoryStore>());
         services.AddSingleton<ICatalogStore, CatalogStore>();
         services.AddSingleton<IOrganizationStore, OrganizationStore>();
         services.AddSingleton<Database>();

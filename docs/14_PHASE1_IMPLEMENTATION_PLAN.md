@@ -1,6 +1,6 @@
 # Revised Phase 1 implementation plan
 
-P1-06 is accepted. P1-07a–b is complete after separately approved 0012 execution and isolated verification. Stop at P1-07 for owner review. [Implementation status](29_MANUFACTURING_IMPLEMENTATION.md)
+P1-07 is accepted. P1-08 is complete and review POS is enabled after approved isolated migration and verification. Stop for owner review before P1-09. [POS implementation](31_POS_IMPLEMENTATION.md) · [Database and policy review](32_P1_08_DATABASE_REVIEW.md)
 
 P1-05 is accepted. P1-06a–e code and isolated schema upgrade, installation and synthetic tests are approved. Stop at P1-06 for review. [Implementation status](27_STOCK_OPERATIONS_IMPLEMENTATION.md)
 
