@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductImage } from "./product-image";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type Session } from "@/lib/api/identity";
 
@@ -49,6 +51,7 @@ type Run = {
   productionDate: string;
   reference?: string;
   outputSku: string;
+  outputItemId: string;
   outputName: string;
   outputQuantity: string;
   outputUnit: string;
@@ -160,6 +163,7 @@ function ProductQuantity({
     <div className="settings-fields">
       <label className="auth-field">
         <span>{output ? "Output product" : "Material " + index}</span>
+        {selection && <ProductImage id={selection} context={context} />}
         <select
           name={`item-${index}`}
           aria-label={output ? "Output product" : "Material " + index}
@@ -211,7 +215,12 @@ function ProductQuantity({
         <span>
           {output ? "Actual output quantity" : "Material quantity " + index}
         </span>
-        <input name={`quantity-${index}`} inputMode="decimal" required />
+        <input
+          name={`quantity-${index}`}
+          inputMode="decimal"
+          placeholder="e.g. 2 or 2.5"
+          required
+        />
       </label>
       {!output && (
         <label className="auth-field">
@@ -423,6 +432,14 @@ export function ManufacturingPanel({
     };
     if (!Object.values(result).every(Boolean))
       throw new Error("Choose a product and configured unit on each line.");
+    if (
+      !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(result.quantity) ||
+      !/[1-9]/.test(result.quantity)
+    ) {
+      throw new Error(
+        `${index === "output" ? "Output" : "Material " + index} quantity must be a positive number, such as 2 or 2.5. Select the unit separately.`,
+      );
+    }
     return result;
   }
 
@@ -726,7 +743,12 @@ export function ManufacturingPanel({
                     </td>
                     <td>{r.warehouse}</td>
                     <td>
-                      {r.outputSku} · {r.outputQuantity} {r.outputUnit}
+                      <span className="product-with-image">
+                        <ProductImage id={r.outputItemId} context={context} />
+                        <span>
+                          {r.outputSku} · {r.outputQuantity} {r.outputUnit}
+                        </span>
+                      </span>
                     </td>
                     <td>
                       {r.tracked ? r.outputLot : "SYSTEM (untracked)"}{" "}
@@ -772,6 +794,7 @@ export function ManufacturingPanel({
             {detail.operator}
           </p>
           <p>
+            <ProductImage id={detail.run.outputItemId} context={context} />{" "}
             {detail.run.outputName} · {detail.run.outputQuantity}{" "}
             {detail.run.outputUnit} ({detail.run.baseOutputQuantity} base) ·{" "}
             {detail.run.tracked ? detail.run.outputLot : "SYSTEM (untracked)"}{" "}

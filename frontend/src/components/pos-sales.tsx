@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductImage } from "./product-image";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, ApiError, type Session } from "@/lib/api/identity";
@@ -102,10 +104,22 @@ export function PosSales({ session }: { session: Session }) {
   const [before, setBefore] = useState("");
   const [sales, setSales] = useState<Sale[]>([]);
   const [selected, setSelected] = useState<Detail>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("sale");
+    if (!id || !/^[1-9][0-9]{0,19}$/.test(id)) return;
+    const abort = new AbortController();
+    void api<Detail>("/pos/sales/" + id, { signal: abort.signal }, context)
+      .then(setSelected)
+      .catch((error: unknown) => {
+        if (!abort.signal.aborted) setError(message(error));
+      });
+    return () => abort.abort();
+  }, [context]);
   const [print, setPrint] = useState<Detail>();
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState<{ path: string; data: unknown }>();
   const [condition, setCondition] = useState("HOLD");
@@ -297,7 +311,15 @@ export function PosSales({ session }: { session: Session }) {
               <tbody>
                 {selected.lines.map((line, i) => (
                   <tr key={i}>
-                    <td>{line.name}</td>
+                    <td>
+                      <span className="product-with-image">
+                        <ProductImage
+                          id={line.itemId ?? undefined}
+                          context={context}
+                        />
+                        <span>{line.name}</span>
+                      </span>
+                    </td>
                     <td>
                       {line.quantity} {line.unit}
                     </td>

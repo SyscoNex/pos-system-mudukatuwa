@@ -4,6 +4,9 @@ public static class MembershipRoles
 {
     public const string Administrator = "ADMINISTRATOR";
     public const string Staff = "STAFF";
+    public const string Cashier = "CASHIER";
+
+    public static bool IsKnown(string? role) => role is Administrator or Staff or Cashier;
 }
 
 public sealed record UserAccount(ulong Id, Guid PublicId, string Email, string DisplayName,

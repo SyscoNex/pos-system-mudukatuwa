@@ -161,6 +161,21 @@ public sealed partial class MySqlIdentityTests
             await ops.TransferStepAsync(owner, transfer.Id, "cancel", new(Guid.NewGuid(), "Fixture"), "test", default);
             await Assert.ThrowsAsync<MySqlException>(() => f.Sql("UPDATE production_events SET production_reference='changed' WHERE document_id=@id", ("id", packaged.Id)));
             Assert.Empty(await production.ReconcileProductionAsync(owner, default));
+            if (Environment.GetEnvironmentVariable("CONEX360_REPORTS_MYSQL") == "1")
+            {
+                var enabled = settings.PosEnabled;
+                settings.PosEnabled = true;
+                try
+                {
+                    var filters = new ReportFilter(today, today, plant.Id, warehouse.Id, null, null, null, null, null, null, null, null, null, null, null);
+                    var reports = services.GetRequiredService<IReportStore>();
+                    var result = (await reports.ReportAsync(owner, "manufacturing", filters, false, default)).Tables.Values.Single();
+                    Assert.Contains(result.Rows, row => row.Contains("OUTPUT") && row.Contains("P107-BULK-01") && row.Contains("10000"));
+                    var staffResult = (await reports.ReportAsync(staff, "manufacturing", filters, false, default)).Tables.Values.Single();
+                    Assert.DoesNotContain("Carried value", staffResult.Columns);
+                }
+                finally { settings.PosEnabled = enabled; }
+            }
         }
         finally
         {

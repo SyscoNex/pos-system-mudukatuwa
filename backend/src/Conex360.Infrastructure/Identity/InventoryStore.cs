@@ -10,7 +10,7 @@ using MySqlConnector;
 
 namespace Conex360.Infrastructure.Identity;
 
-public sealed partial class InventoryStore(Database database, AuthPolicy auth, InventorySettings settings, TimeProvider clock) : IInventoryStore, IStockOperations, IManufacturingStore, IPosStore
+public sealed partial class InventoryStore(Database database, AuthPolicy auth, InventorySettings settings, TimeProvider clock) : IInventoryStore, IStockOperations, IManufacturingStore, IPosStore, IReportStore
 {
     private static AppFailure Invalid(string message) => new(400, "INVALID_INVENTORY", message);
     private static AppFailure Missing() => new(404, "NOT_FOUND", "The stock record or warehouse is unavailable.");
@@ -74,11 +74,12 @@ public sealed partial class InventoryStore(Database database, AuthPolicy auth, I
         }
     }
 
-    private async Task<T> InScope<T>(SessionData session, bool admin, Func<Scope, Task<T>> action, CancellationToken ct)
+    private async Task<T> InScope<T>(SessionData session, bool admin, Func<Scope, Task<T>> action, CancellationToken ct,
+        System.Data.IsolationLevel isolation = System.Data.IsolationLevel.ReadCommitted)
     {
         if (!settings.Enabled) throw new AppFailure(503, "INVENTORY_DISABLED", "Inventory posting and views are disabled.");
         await using var connection = await database.OpenAsync(ct);
-        await using var transaction = await connection.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
+        await using var transaction = await connection.BeginTransactionAsync(isolation, ct);
         var current = await IdentityStore.Guard(connection, transaction, session, clock.GetUtcNow(), auth, true, admin, ct);
         var result = await action(new(connection, transaction, current, clock.GetUtcNow(), ct));
         await transaction.CommitAsync(ct);

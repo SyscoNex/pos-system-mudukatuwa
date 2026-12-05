@@ -38,11 +38,12 @@ public sealed partial class InventoryStore
         }, ("id", id)) ?? throw Missing();
         var lines = await s.List("""
             SELECT sku,item_name,unit_name,entered_quantity,SUM(base_quantity),selling_unit_price,
-                   SUM(sale_gross),SUM(sale_gross-sale_net),SUM(sale_net)
+                   SUM(sale_gross),SUM(sale_gross-sale_net),SUM(sale_net),item_id
             FROM document_lines WHERE tenant_id=@tenant AND company_id=@company AND document_id=@id AND sale_line_group IS NOT NULL
-            GROUP BY sale_line_group,sku,item_name,unit_name,entered_quantity,selling_unit_price ORDER BY sale_line_group
+            GROUP BY sale_line_group,item_id,sku,item_name,unit_name,entered_quantity,selling_unit_price ORDER BY sale_line_group
             """, r => new SaleQuoteLine(r.GetString(0), r.GetString(1), r.GetString(2), r.GetDecimal(3), r.GetDecimal(4),
-                r.GetDecimal(5), r.GetDecimal(6), r.GetDecimal(7), r.GetDecimal(8)), ("id", id));
+                r.GetDecimal(5), r.GetDecimal(6), r.GetDecimal(7), r.GetDecimal(8))
+        { ItemId = r.GetUInt64(9) }, ("id", id));
         var payments = await s.List("""
             SELECT id,method,direction,amount,cash_tender,cash_change,return_id,posted_at,
                    (direction='IN' AND operation_key IS NULL)

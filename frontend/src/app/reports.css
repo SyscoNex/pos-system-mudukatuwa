@@ -1,0 +1,241 @@
+.report-page {
+  min-width: 0;
+  color: #163e36;
+}
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+.report-filters label {
+  display: grid;
+  gap: 0.3rem;
+}
+.report-filters input,
+.report-filters select,
+.report-page button {
+  padding: 0.55rem;
+  border: 1px solid #84a99f;
+  border-radius: 0.45rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.report-filters button,
+.report-page button {
+  cursor: pointer;
+}
+.report-dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 1rem;
+}
+.report-tables {
+  display: grid;
+  gap: 1rem;
+}
+.report-section {
+  min-width: 0;
+}
+.report-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.report-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.report-scroll td,
+.report-scroll th {
+  padding: 0.55rem;
+  border-bottom: 1px solid #d8e9e2;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.report-action {
+  margin-block: 0.65rem;
+}
+.report-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media print {
+  body:has(.report-page) {
+    background: white;
+  }
+  body:has(.report-page) .private-sidebar,
+  body:has(.report-page) .private-topbar,
+  body:has(.report-page) .report-filters,
+  body:has(.report-page) .report-action {
+    display: none !important;
+  }
+  .report-scroll {
+    overflow: visible;
+  }
+  .report-section tr {
+    break-inside: avoid;
+  }
+}
+.report-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.25rem;
+}
+.report-kpis > div {
+  padding: 1rem 1.1rem;
+  border: 1px solid #d8e9e2;
+  border-top: 3px solid #087b66;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.report-kpis dt {
+  color: #45675d;
+  font-weight: 600;
+}
+.report-kpis dd {
+  margin: 0.3rem 0;
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.report-kpis dd span {
+  display: block;
+}
+.report-kpis small,
+.report-chart-caption {
+  color: #45675d;
+}
+.report-wide {
+  grid-column: 1 / -1;
+}
+.report-trend,
+.report-ranked,
+.report-donut-chart {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #f3f8f7;
+}
+.report-trend figcaption,
+.report-ranked figcaption {
+  color: #375c51;
+  font-weight: 650;
+  margin-bottom: 0.6rem;
+}
+.report-trend svg {
+  width: 100%;
+  height: clamp(7rem, 17vw, 12rem);
+  overflow: visible;
+}
+.report-trend-baseline {
+  stroke: #8ca89e;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.report-trend-line {
+  fill: none;
+  stroke: #087b66;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.report-trend-point {
+  stroke: #087b66;
+  stroke-linecap: round;
+  stroke-width: 6;
+}
+.report-trend-labels,
+.report-ranked-row > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.report-trend-labels {
+  font-size: 0.8rem;
+  color: #45675d;
+}
+.report-ranked-row {
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.report-ranked-track {
+  margin-top: 0.25rem;
+  height: 0.55rem;
+  border-radius: 1rem;
+  background: #dceae6;
+}
+.report-ranked-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #087b66;
+}
+.report-ranked-track i.negative {
+  background: #bd641c;
+}
+.report-donut-chart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.report-donut {
+  position: relative;
+  display: grid;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 50%;
+  place-items: center;
+}
+.report-donut span {
+  display: grid;
+  width: 66%;
+  height: 66%;
+  border-radius: 50%;
+  place-content: center;
+  text-align: center;
+  background: #f3f8f7;
+  font-size: 0.8rem;
+}
+.report-donut-chart figcaption {
+  flex: 1 1 9rem;
+}
+.report-donut-chart ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.report-donut-chart li {
+  display: grid;
+  grid-template-columns: 0.6rem 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block: 0.35rem;
+}
+.report-donut-chart li i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.report-expiry-track {
+  display: flex;
+  height: 0.75rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  margin-bottom: 0.4rem;
+}
+.report-expiry-track i:first-child {
+  background: #bd641c;
+}
+.report-expiry-track i:last-child {
+  background: #4664d5;
+}

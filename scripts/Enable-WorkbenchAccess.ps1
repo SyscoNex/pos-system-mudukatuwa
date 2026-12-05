@@ -3,11 +3,11 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $secretRoot = Join-Path $repoRoot '.local/auth-review'
 $passwordPath = Join-Path $secretRoot 'mysql-workbench-password'
-$composeArgs = @('compose', '-p', 'conex360-auth-review', '-f', (Join-Path $repoRoot 'infrastructure/compose.auth-review.yaml'), '-f', (Join-Path $repoRoot 'infrastructure/compose.workbench.yaml'), '--profile', 'database-approved')
+$composeArgs = @('compose', '-p', 'conex360', '-f', (Join-Path $repoRoot 'infrastructure/compose.auth-review.yaml'), '-f', (Join-Path $repoRoot 'infrastructure/compose.workbench.yaml'), '--profile', 'database-approved')
 
 # Only resume an existing initialized review database. Never initialize/migrate here.
 $containerId = & docker @composeArgs ps -q mysql
-if ($LASTEXITCODE -ne 0 -or !$containerId) { throw 'Start the existing initialized conex360-auth-review MySQL service first.' }
+if ($LASTEXITCODE -ne 0 -or !$containerId) { throw 'Start the existing initialized conex360 MySQL service first.' }
 $checkTarget = 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" mysql --protocol=socket -u root -N -B --execute="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=''conex360_auth_review'' AND table_name=''schema_migrations'';"'
 $journalCount = & docker exec $containerId sh -c $checkTarget
 if ($LASTEXITCODE -ne 0 -or "$journalCount".Trim() -ne '1') { throw 'Expected initialized review database not found; stopped without changes.' }

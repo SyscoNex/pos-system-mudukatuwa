@@ -29,7 +29,9 @@ public sealed class BusinessContextFilter : IEndpointFilter
     {
         var s = IdentitySetup.Session(c.HttpContext);
         var version = c.HttpContext.Request.Headers["X-Conex360-Context"].ToString();
-        if (c.HttpContext.Request.Path == "/api/v1/business/logo" && HttpMethods.IsGet(c.HttpContext.Request.Method))
+        if (HttpMethods.IsGet(c.HttpContext.Request.Method) &&
+            (c.HttpContext.Request.Path == "/api/v1/business/logo" ||
+             c.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ProductImageRead>() is not null))
             version = c.HttpContext.Request.Query["context"].ToString();
         if (!ulong.TryParse(version, NumberStyles.None, CultureInfo.InvariantCulture, out var expected) || s.Session.ContextVersion != expected)
             throw new AppFailure(409, "CONTEXT_CHANGED", "Your business context changed. Refresh before continuing.");
@@ -87,11 +89,11 @@ public static class IdentityEndpoints
             await service.TouchAsync(IdentitySetup.Session(h), ct);
             return Results.NoContent();
         });
-        var business = app.MapGroup("/api/v1/business").RequireAuthorization("Business")
+        var business = app.MapGroup("/api/v1/business").RequireAuthorization("SelectedBusiness")
             .AddEndpointFilter<CsrfFilter>().AddEndpointFilter<BusinessContextFilter>();
         if (!app.Services.GetRequiredService<AuthPolicy>().Enabled) business.ExcludeFromDescription();
         business.MapGet("/", async (HttpContext h, IdentityService service, CancellationToken ct) => Results.Ok(await service.BusinessAsync(IdentitySetup.Session(h), ct)));
-        business.MapGet("/options", (BusinessPolicy p) => Results.Ok(new { currencies = p.Currencies.Keys.Order() }));
+        business.MapGet("/options", (BusinessPolicy p) => Results.Ok(new { currencies = p.Currencies.Keys.Order() })).RequireAuthorization("Business");
         business.MapPut("/", async (BusinessEdit edit, HttpContext h, IdentityService service, CancellationToken ct) =>
             Results.Ok(await service.UpdateBusinessAsync(IdentitySetup.Session(h), edit, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
         business.MapPost("/logo", async (HttpContext h, IdentityService service, ILogoStore logos, CancellationToken ct) =>

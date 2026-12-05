@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductImage } from "./product-image";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, ApiError, type Session } from "@/lib/api/identity";
@@ -64,6 +66,7 @@ type Detail = {
   document: Receipt;
   notes?: string;
   lines: {
+    itemId: string;
     sku: string;
     name: string;
     lot: string;
@@ -80,6 +83,7 @@ type Detail = {
 };
 type Stock = {
   id: string;
+  itemId: string;
   warehouse: string;
   sku: string;
   product: string;
@@ -98,6 +102,7 @@ type Stock = {
 };
 type Movement = {
   id: string;
+  itemId: string;
   documentId: string;
   number: string;
   warehouse: string;
@@ -493,7 +498,12 @@ export function InventoryPanel({
                 {detail.lines.map((line, index) => (
                   <tr key={index}>
                     <td>
-                      {line.sku} · {line.name}
+                      <span className="product-with-image">
+                        <ProductImage id={line.itemId} context={context} />
+                        <span>
+                          {line.sku} · {line.name}
+                        </span>
+                      </span>
                     </td>
                     <td>
                       {line.lot} · {line.condition}
@@ -641,6 +651,12 @@ export function InventoryPanel({
                       <div className="settings-fields">
                         <label className="auth-field">
                           <span>Product</span>
+                          {row.product && (
+                            <ProductImage
+                              id={row.product.id}
+                              context={context}
+                            />
+                          )}
                           <select
                             aria-label={`Product ${index + 1}`}
                             required
@@ -987,7 +1003,15 @@ export function InventoryPanel({
                           {"onHand" in row ? (
                             <>
                               <td>
-                                {row.sku} · {row.product}
+                                <span className="product-with-image">
+                                  <ProductImage
+                                    id={row.itemId}
+                                    context={context}
+                                  />
+                                  <span>
+                                    {row.sku} · {row.product}
+                                  </span>
+                                </span>
                               </td>
                               <td>{row.warehouse}</td>
                               <td>
@@ -1044,7 +1068,15 @@ export function InventoryPanel({
                               </td>
                               <td>{row.warehouse}</td>
                               <td>
-                                {row.sku} · {row.lot} · {row.postedAt}
+                                <span className="product-with-image">
+                                  <ProductImage
+                                    id={row.itemId}
+                                    context={context}
+                                  />
+                                  <span>
+                                    {row.sku} · {row.lot} · {row.postedAt}
+                                  </span>
+                                </span>
                               </td>
                               <td>
                                 {row.quantity} base · {row.condition}

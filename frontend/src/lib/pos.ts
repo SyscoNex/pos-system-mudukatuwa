@@ -10,6 +10,7 @@ export type Customer = {
   version: string;
 };
 export type QuoteLine = {
+  itemId?: string | null;
   sku: string;
   name: string;
   unit: string;

@@ -20,7 +20,7 @@ public sealed class OrganizationStore(Database database, AuthPolicy policy, Orga
     private static AppFailure Missing() => new(404, "NOT_FOUND", "The requested record is unavailable.");
     public async Task LinkExistingAsync(LinkExistingMembership input, string password, CancellationToken ct)
     {
-        Reason(input.ConsentReference); if (string.IsNullOrWhiteSpace(input.OperatorReference) || input.OperatorReference.Length > 100 || input.Role is not (MembershipRoles.Administrator or MembershipRoles.Staff)) throw Invalid("Verified operator, consent and a static membership role are required.");
+        Reason(input.ConsentReference); if (string.IsNullOrWhiteSpace(input.OperatorReference) || input.OperatorReference.Length > 100 || !MembershipRoles.IsKnown(input.Role)) throw Invalid("Verified operator, consent and a static membership role are required.");
         if (!settings.Enabled) throw new AppFailure(503, "ORGANIZATION_UNAVAILABLE", "Outlet management has not been enabled.");
         var email = IdentityService.NormalizeEmail(input.Email);
         await using var c = await database.OpenAsync(ct); await using var t = await c.BeginTransactionAsync(ct);
@@ -214,6 +214,7 @@ public sealed class OrganizationStore(Database database, AuthPolicy policy, Orga
     public Task<InitialCredential> CreateStaffAsync(SessionData s, CreateStaff input, string correlation, CancellationToken ct)
     {
         Reason(input.Reason); if (string.IsNullOrWhiteSpace(input.DisplayName) || input.DisplayName.Length > 120) throw Invalid("Enter a display name of up to 120 characters.");
+        if (!MembershipRoles.IsKnown(input.Role)) throw Invalid("Choose Administrator, Staff or Cashier.");
         var email = IdentityService.NormalizeEmail(input.Email); var secret = SessionSecrets.Create(); var hash = passwords.Hash(email, secret);
         return Scoped(s, true, async (c, t, current, now) =>
         {
@@ -221,7 +222,7 @@ public sealed class OrganizationStore(Database database, AuthPolicy policy, Orga
                 throw new AppFailure(409, "DUPLICATE_RECORD", "The code or account cannot be used. Verify existing records or contact SysConex for identity linkage.");
             await Sql.Execute(c, t, "INSERT INTO users(public_id,email_normalized,display_name,password_hash,security_stamp,created_at,updated_at) VALUES(@public,@email,@name,@hash,@stamp,@now,@now)", ct, ("public", Guid.NewGuid()), ("email", email), ("name", input.DisplayName.Trim()), ("hash", hash), ("stamp", Guid.NewGuid()), ("now", now));
             var user = Convert.ToUInt64(await Sql.Scalar(c, t, "SELECT LAST_INSERT_ID()", ct));
-            await Sql.Execute(c, t, "INSERT INTO tenant_memberships(tenant_id,user_id,role,created_at,updated_at) VALUES(@tenant,@user,'STAFF',@now,@now)", ct, ("tenant", current.Selected!.TenantId), ("user", user), ("now", now));
+            await Sql.Execute(c, t, "INSERT INTO tenant_memberships(tenant_id,user_id,role,created_at,updated_at) VALUES(@tenant,@user,@role,@now,@now)", ct, ("tenant", current.Selected!.TenantId), ("user", user), ("role", input.Role), ("now", now));
             var member = Convert.ToUInt64(await Sql.Scalar(c, t, "SELECT LAST_INSERT_ID()", ct));
             await Grants(c, t, current, member, input.BranchIds, now, ct);
             await Audit(c, t, current, "MEMBERSHIP_CREATED", "MEMBERSHIP", member, input.Reason, now, correlation, ct);
@@ -231,7 +232,7 @@ public sealed class OrganizationStore(Database database, AuthPolicy policy, Orga
     }
     public Task UpdateMemberAsync(SessionData s, ulong member, MemberEdit e, string correlation, CancellationToken ct)
     {
-        Reason(e.Reason); if (e.Role is not (MembershipRoles.Administrator or MembershipRoles.Staff)) throw Invalid("Choose Administrator or Staff.");
+        Reason(e.Reason); if (!MembershipRoles.IsKnown(e.Role)) throw Invalid("Choose Administrator, Staff or Cashier.");
         return Scoped(s, true, async (c, t, current, now) =>
         {
             var target = await Sql.One(c, t, "SELECT * FROM tenant_memberships WHERE tenant_id=@tenant AND id=@id FOR UPDATE", r => new { Role = r.GetString("role"), Status = r.GetString("status"), Version = r.GetUInt64("row_version") }, ct, ("tenant", current.Selected!.TenantId), ("id", member)) ?? throw Missing();

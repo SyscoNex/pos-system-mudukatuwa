@@ -8,7 +8,10 @@ public sealed record CheckoutLine(ulong ItemId, ulong ItemUnitId, decimal Quanti
 public sealed record CheckoutCart(ulong WarehouseId, ulong? CustomerId, IReadOnlyList<CheckoutLine> Lines,
     CheckoutDiscount? Discount = null, string? DiscountReason = null);
 public sealed record SaleQuoteLine(string Sku, string Name, string Unit, decimal Quantity, decimal BaseQuantity,
-    decimal Price, decimal Gross, decimal Discount, decimal Net);
+    decimal Price, decimal Gross, decimal Discount, decimal Net)
+{
+    public ulong? ItemId { get; init; }
+}
 public sealed record SaleQuote(string QuoteId, string Currency, byte MinorUnits, decimal Subtotal, decimal Discount,
     decimal Total, IReadOnlyList<SaleQuoteLine> Lines);
 public sealed record PaymentInput(string Method, decimal Amount, decimal? Tender = null);

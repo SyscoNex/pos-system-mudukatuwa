@@ -37,6 +37,17 @@ public sealed class LogoStore(StorageSettings settings) : ILogoStore
     }
     public async Task<string> SaveAsync(ulong tenantId, ulong companyId, Stream input, CancellationToken ct)
     {
+        var bytes = await ReadAndSanitizeAsync(input, ct);
+        var key = System.Guid.NewGuid().ToString("N") + ".png";
+        var path = PathFor(tenantId, companyId, key);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, true);
+        await file.WriteAsync(bytes, ct);
+        return key;
+    }
+
+    internal static async Task<byte[]> ReadAndSanitizeAsync(Stream input, CancellationToken ct)
+    {
         using var buffer = new MemoryStream();
         var block = new byte[8192];
         int count;
@@ -45,13 +56,7 @@ public sealed class LogoStore(StorageSettings settings) : ILogoStore
             if (buffer.Length + count > MaximumBytes) throw Invalid();
             await buffer.WriteAsync(block.AsMemory(0, count), ct);
         }
-        var bytes = Sanitize(buffer.ToArray());
-        var key = System.Guid.NewGuid().ToString("N") + ".png";
-        var path = PathFor(tenantId, companyId, key);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, true);
-        await file.WriteAsync(bytes, ct);
-        return key;
+        return Sanitize(buffer.ToArray());
     }
     public async Task<byte[]?> ReadAsync(ulong tenantId, ulong companyId, string key, CancellationToken ct)
     {

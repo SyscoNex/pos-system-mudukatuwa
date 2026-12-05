@@ -39,7 +39,10 @@ public sealed record StockRow(ulong Id, ulong WarehouseId, string Warehouse, str
 
 public sealed record StockMovement(ulong Id, ulong DocumentId, string Number, string Warehouse, string Sku,
     string Lot, string Condition, DateTimeOffset PostedAt, decimal Quantity,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Value);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Value)
+{
+    public ulong ItemId { get; init; }
+}
 
 public sealed record ReceiptSummary(ulong Id, string Number, string Type, string Warehouse, DateOnly BusinessDate,
     DateTimeOffset PostedAt, string Currency, string? Supplier, string? SupplierReference,
@@ -48,7 +51,10 @@ public sealed record ReceiptSummary(ulong Id, string Number, string Type, string
 public sealed record PostedLine(string Sku, string Name, string Unit, string Lot, string? SupplierLot,
     DateOnly? ManufacturedOn, DateOnly? ExpiresOn, string Condition, decimal Quantity, decimal Factor, decimal BaseQuantity,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? EnteredUnitCost,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CarriedValue);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CarriedValue)
+{
+    public ulong ItemId { get; init; }
+}
 
 public sealed record ReceiptDetail(ReceiptSummary Document, string? Notes, IReadOnlyList<PostedLine> Lines);
 public sealed record BalanceDifference(ulong BucketId, decimal LedgerQuantity, decimal? ProjectedQuantity, decimal LedgerValue, decimal? ProjectedValue);

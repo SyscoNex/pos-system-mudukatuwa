@@ -40,7 +40,7 @@ public sealed partial class MySqlIdentityTests
             var org = services.GetRequiredService<IOrganizationStore>();
             var owner = (await f.Login()).Data;
             var another = (await f.Login(f.Shared.MembershipId)).Data;
-            var grant = await org.SaveOutletAsync(owner, null, new("P108-POS", "Synthetic POS Outlet", null, null, null, true, 0, "Fixture"), "test", default);
+            var grant = await org.SaveOutletAsync(owner, null, new("P108-POS", "Synthetic POS Outlet", null, null, null, true, 0, "=1+1"), "test", default);
             var other = await org.SaveOutletAsync(owner, null, new("P108-OTHER", "Synthetic Other Outlet", null, null, null, true, 0, "Fixture"), "test", default);
             var warehouse = Assert.Single(await org.WarehousesAsync(owner, grant.Id, default));
             var outside = Assert.Single(await org.WarehousesAsync(owner, other.Id, default));
@@ -150,6 +150,49 @@ public sealed partial class MySqlIdentityTests
                 new("P108-SUP", "Synthetic supplier", null, null, null, null, null, true, 0, "Fixture"), "test", default);
             await inv.PostAsync(owner, false, new(Guid.NewGuid(), warehouse.Id, warehouse.Version, "LKR", today,
                 supplier.Id, null, null, [Seed(10, 3m, "P108-BROWSER", 9)]), "test", default);
+            if (Environment.GetEnvironmentVariable("CONEX360_REPORTS_MYSQL") == "1")
+            {
+                var reserved = Assert.Single((await ops.TransferAsync(owner, transfer.Id, default)).Reservations);
+                await ops.AllocationAsync(owner, transfer.Id, "dispatch",
+                    new(Guid.NewGuid(), [new(reserved.Id, 1, null)], null), "test", default);
+                var reports = services.GetRequiredService<IReportStore>();
+                var filter = new ReportFilter(today, today, grant.Id, null, null, null, null, null, 30, null, null, null, null, null, null);
+                Task<BusinessReport> Run(SessionData session, string key) => reports.ReportAsync(session, key, filter, false, default);
+                var dashboard = await Run(owner, "dashboard");
+                var row = Assert.Single(dashboard.Tables["Period sales"].Rows);
+                Assert.Equal("2", row[6]);
+                Assert.Equal("0.03", row[2]);
+                decimal Exact(string? value) => decimal.Parse(value!, System.Globalization.CultureInfo.InvariantCulture);
+                Assert.Equal(600m + lastQuote.Total - early.Net, Exact(row[5]));
+                var margin = Assert.Single((await Run(owner, "margins")).Tables["Operational merchandise margin"].Rows);
+                Assert.Equal(84m, Exact(margin[2]));
+                Assert.Equal(Exact(row[5]) - 84m, Exact(margin[3]));
+                var cash = (await Run(owner, "payments")).Tables["Payments and refunds during period"].Rows.Single(x => x[0] == "CASH");
+                Assert.Equal(100m, Exact(cash[2]));
+                Assert.Equal(credit.Credit, Exact(cash[3]));
+                var yesterday = today.AddDays(-1);
+                var earlier = await reports.ReportAsync(owner, "payments", filter with { From = yesterday, To = yesterday }, false, default);
+                Assert.Empty(earlier.Tables["Payments and refunds during period"].Rows);
+                using var client = await f.Client();
+                using var csv = await client.GetAsync("/api/v1/reports/audit/csv?section=Business%20activity");
+                Assert.Equal(System.Net.HttpStatusCode.OK, csv.StatusCode);
+                Assert.Contains("\"'=1+1\"", await csv.Content.ReadAsStringAsync());
+                var balances = Assert.Single(dashboard.Tables["Current amounts owed and credit"].Rows);
+                Assert.Equal(lastQuote.Total, Exact(balances[1]));
+                Assert.Equal(early.Net - credit.Credit, Exact(balances[2]));
+                var transit = dashboard.Tables["Pending transfers"];
+                Assert.Equal("1", Assert.Single(transit.Rows)[Array.IndexOf(transit.Columns, "In transit")]);
+                Assert.NotEmpty(dashboard.Tables["Current expiry alerts"].Rows);
+                Assert.Empty((await Run(another, "sales")).Tables["Period sales"].Rows);
+                var staffInventory = (await Run(staff, "inventory")).Tables["Current inventory"];
+                Assert.DoesNotContain("Operational carried value", staffInventory.Columns);
+                await Assert.ThrowsAsync<AppFailure>(() => Run(staff, "margins"));
+                foreach (var key in new[] { "sales", "payments", "purchasing", "manufacturing", "stock-operations", "margins", "audit" })
+                    Assert.NotEmpty((await Run(owner, key)).Tables);
+                var export = await reports.ReportAsync(staff, "inventory", filter with { Section = "Current inventory" }, true, default);
+                Assert.Equal(staffInventory.Rows.Count, Assert.Single(export.Tables).Value.Rows.Count);
+                await Assert.ThrowsAsync<AppFailure>(() => reports.ReportAsync(owner, "sales", filter with { From = today.AddDays(-366) }, false, default));
+            }
         }
         finally
         {

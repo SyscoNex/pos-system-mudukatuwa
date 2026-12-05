@@ -1,6 +1,15 @@
-# Optional local inspection access, requested by the owner on 28 November 2026.
-# Apply together with compose.auth-review.yaml; the base stays unpublished.
+# Apply together with compose.auth-review.yaml for the existing local project.
 services:
   mysql:
     ports:
       - "127.0.0.1:3307:3306"
+
+# Compose project names normally prefix volumes. Keep using the existing data
+# after the project rename, and require the volumes to exist before startup.
+volumes:
+  auth_review_mysql:
+    name: conex360-auth-review_auth_review_mysql
+    external: true
+  auth_review_data:
+    name: conex360-auth-review_auth_review_data
+    external: true

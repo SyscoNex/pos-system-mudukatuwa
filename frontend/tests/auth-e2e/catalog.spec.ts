@@ -72,7 +72,10 @@ test("product alternative unit, exact price/barcode and supplier setup", async (
     .getByLabel("Reason", { exact: true })
     .fill("Synthetic product packaging setup");
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
-  const row = page.getByRole("row").filter({ hasText: `BOTTLE-${suffix}` });
+  const row = page
+    .getByRole("list", { name: "Products", exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: `BOTTLE-${suffix}` });
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(dialog.getByLabel("Barcode 2.1", { exact: true })).toHaveValue(

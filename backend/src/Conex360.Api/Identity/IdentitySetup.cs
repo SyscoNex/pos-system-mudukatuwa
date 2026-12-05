@@ -28,9 +28,11 @@ public static class IdentitySetup
         var organization = configuration.GetSection("Organization").Get<OrganizationSettings>() ?? new();
         var catalog = configuration.GetSection("Catalog").Get<CatalogSettings>() ?? new();
         var inventory = configuration.GetSection("Inventory").Get<InventorySettings>() ?? new();
-        db.MinimumSchemaVersion = inventory.Enabled
-            ? inventory.PosEnabled ? 14 : inventory.ManufacturingEnabled ? 12 : inventory.StockOperationsEnabled ? 11 : 9
-            : catalog.Enabled ? 7 : organization.Enabled ? 5 : 2;
+        db.MinimumSchemaVersion = organization.Enabled || (inventory.Enabled && inventory.PosEnabled)
+            ? 15
+            : inventory.Enabled
+                ? inventory.ManufacturingEnabled ? 12 : inventory.StockOperationsEnabled ? 11 : 9
+                : catalog.Enabled ? 7 : 2;
         var insecure = environment.IsDevelopment() && policy.AllowInsecureDevelopmentCookies;
         if (!environment.IsDevelopment() && db.AllowUnverifiedDevelopmentTls)
             throw new InvalidOperationException("Unverified database certificates are restricted to explicit local Development configuration.");
@@ -55,6 +57,7 @@ public static class IdentitySetup
         services.AddSingleton<IInventoryStore>(s => s.GetRequiredService<InventoryStore>());
         services.AddSingleton<IStockOperations>(s => s.GetRequiredService<InventoryStore>());
         services.AddSingleton<IManufacturingStore>(s => s.GetRequiredService<InventoryStore>());
+        services.AddSingleton<IReportStore>(s => s.GetRequiredService<InventoryStore>());
         services.AddSingleton<IPosStore>(s => s.GetRequiredService<InventoryStore>());
         services.AddSingleton<ICatalogStore, CatalogStore>();
         services.AddSingleton<IOrganizationStore, OrganizationStore>();
@@ -63,6 +66,7 @@ public static class IdentitySetup
         services.AddSingleton<IPasswordService, PasswordService>();
         services.AddSingleton<IIdentityStore, IdentityStore>();
         services.AddSingleton<ILogoStore, LogoStore>();
+        services.AddSingleton<ProductImageStore>();
         services.AddSingleton<IdentityService>();
         services.AddSingleton<Migrations>();
         var protection = services.AddDataProtection().SetApplicationName("SysConex.Conex360.P1");
@@ -104,8 +108,10 @@ public static class IdentitySetup
         services.AddAuthorization(options =>
         {
             options.FallbackPolicy = new AuthorizationPolicyBuilder(Scheme).RequireAuthenticatedUser().Build();
+            options.AddPolicy("SelectedBusiness", p => p.RequireAuthenticatedUser().RequireAssertion(c => c.Resource is HttpContext h
+                && h.Items[typeof(SessionData)] is SessionData s && !s.User.MustChangePassword && MembershipRoles.IsKnown(s.Selected?.Role)));
             options.AddPolicy("Business", p => p.RequireAuthenticatedUser().RequireAssertion(c => c.Resource is HttpContext h
-                && h.Items[typeof(SessionData)] is SessionData s && !s.User.MustChangePassword && s.Selected is not null));
+                && h.Items[typeof(SessionData)] is SessionData s && !s.User.MustChangePassword && s.Selected?.Role is MembershipRoles.Administrator or MembershipRoles.Staff));
             options.AddPolicy("Administrator", p => p.RequireAuthenticatedUser().RequireAssertion(c => c.Resource is HttpContext h
                 && h.Items[typeof(SessionData)] is SessionData s && !s.User.MustChangePassword && s.Selected?.Role == MembershipRoles.Administrator));
         });
