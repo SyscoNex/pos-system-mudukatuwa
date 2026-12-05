@@ -7,6 +7,7 @@ using Conex360.Application.Organization;
 using Conex360.Domain.Catalog;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
+using SkiaSharp;
 
 namespace Conex360.IntegrationTests;
 
@@ -76,6 +77,42 @@ public sealed partial class MySqlIdentityTests
             var lookup = await client.GetFromJsonAsync<JsonElement>("/api/v1/catalog/barcode?value=0000123456789"); Assert.Equal(product.Units[0].Id.ToString(), lookup.GetProperty("matchedItemUnitId").GetString());
             Assert.DoesNotContain("INTERNAL_ONLY", await client.GetStringAsync("/api/v1/catalog/suppliers"));
             Assert.Equal(HttpStatusCode.Forbidden, (await MySqlFixture.Send(client, HttpMethod.Post, "/api/v1/catalog/products", request)).StatusCode);
+            using var imageAdmin = await f.Client();
+            var imagePath = $"/api/v1/catalog/products/{product.Product.Id}/image";
+            string ImageUrl(HttpClient c) => imagePath + "?context=" + c.DefaultRequestHeaders.GetValues("X-Conex360-Context").Single();
+            async Task<HttpStatusCode> Upload(HttpClient c, byte[] bytes)
+            {
+                var token = (await c.GetFromJsonAsync<JsonElement>("/api/v1/auth/csrf")).GetProperty("token").GetString();
+                using var requestMessage = new HttpRequestMessage(HttpMethod.Put, imagePath) { Content = new ByteArrayContent(bytes) };
+                requestMessage.Headers.Add("X-CSRF-TOKEN", token);
+                using var response = await c.SendAsync(requestMessage);
+                return response.StatusCode;
+            }
+
+            static byte[] Png(SKColor color)
+            {
+                using var bitmap = new SKBitmap(12, 12);
+                bitmap.Erase(color);
+                using var img = SKImage.FromBitmap(bitmap);
+                using var png = img.Encode(SKEncodedImageFormat.Png, 100);
+                return png.ToArray();
+            }
+            Assert.Equal(HttpStatusCode.NotFound, (await imageAdmin.GetAsync(ImageUrl(imageAdmin))).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, await Upload(client, Png(SKColors.Blue)));
+            Assert.Equal(HttpStatusCode.NoContent, await Upload(imageAdmin, Png(SKColors.Blue)));
+            var originalPhoto = await client.GetByteArrayAsync(ImageUrl(client));
+            Assert.Equal(HttpStatusCode.BadRequest, await Upload(imageAdmin, "not an image"u8.ToArray()));
+            var unchangedPhoto = await client.GetByteArrayAsync(ImageUrl(client));
+            Assert.Equal(originalPhoto, unchangedPhoto);
+            Assert.Equal(HttpStatusCode.NoContent, await Upload(imageAdmin, Png(SKColors.Red)));
+            using var replacement = await client.GetAsync(ImageUrl(client));
+            Assert.Equal("image/png", replacement.Content.Headers.ContentType?.MediaType);
+            Assert.Equal("no-store", replacement.Headers.CacheControl?.ToString());
+            var replacedPhoto = await replacement.Content.ReadAsByteArrayAsync();
+            Assert.False(originalPhoto.SequenceEqual(replacedPhoto));
+            using var anonymousImage = f.App.CreateClient();
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymousImage.GetAsync(ImageUrl(client))).StatusCode);
+            await Assert.ThrowsAsync<AppFailure>(async () => await store.CheckProductImageAccessAsync((await f.Login(f.Shared.MembershipId)).Data, product.Product.Id, false, default));
             Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/api/v1/organization/outlets")).EnumerateArray());
             var inactive = await store.SaveProductAsync(admin, product.Product.Id, edited with { ExpectedVersion = revised.Product.Version, IsActive = false, Units = revised.Units.Select(u => new ItemUnitEdit(u.Id, u.UnitId, u.ToBaseFactor, u.PurchasePrice, u.SellingPrice, u.IsPurchaseDefault, u.IsSaleDefault, u.IsActive, u.Version, revised.Barcodes.Where(b => b.ItemUnitId == u.Id).Select(b => new BarcodeEdit(b.Id, b.Value, b.IsActive, b.Version)).ToArray())).ToArray() }, "test", default);
             Assert.False(inactive.Product.IsActive); Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/catalog/products/" + product.Product.Id)).StatusCode);

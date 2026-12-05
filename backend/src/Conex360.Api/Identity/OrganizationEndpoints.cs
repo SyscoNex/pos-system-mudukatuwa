@@ -7,9 +7,10 @@ public static class OrganizationEndpoints
 {
     public static void MapOrganization(this WebApplication app)
     {
-        var group = app.MapGroup("/api/v1/organization").RequireAuthorization("Business").AddEndpointFilter<CsrfFilter>().AddEndpointFilter<BusinessContextFilter>();
-        group.MapGet("/context", async (HttpContext h, IOrganizationStore store, CancellationToken ct) => Results.Ok(await store.ContextAsync(IdentitySetup.Session(h), ct)));
-        group.MapPost("/context", async (OutletSelection input, HttpContext h, IOrganizationStore store, CancellationToken ct) => Results.Ok(await store.SelectOutletAsync(IdentitySetup.Session(h), input.BranchId, h.TraceIdentifier, ct)));
+        var context = app.MapGroup("/api/v1/organization").RequireAuthorization("SelectedBusiness").AddEndpointFilter<CsrfFilter>().AddEndpointFilter<BusinessContextFilter>();
+        context.MapGet("/context", async (HttpContext h, IOrganizationStore store, CancellationToken ct) => Results.Ok(await store.ContextAsync(IdentitySetup.Session(h), ct)));
+        context.MapPost("/context", async (OutletSelection input, HttpContext h, IOrganizationStore store, CancellationToken ct) => Results.Ok(await store.SelectOutletAsync(IdentitySetup.Session(h), input.BranchId, h.TraceIdentifier, ct)));
+        var group = context.MapGroup("").RequireAuthorization("Business");
         group.MapGet("/outlets", async (HttpContext h, IOrganizationStore store, CancellationToken ct) => Results.Ok(await store.OutletsAsync(IdentitySetup.Session(h), ct)));
         group.MapPost("/outlets", async (OutletEdit input, HttpContext h, IOrganizationStore store, CancellationToken ct) => Results.Ok(await store.SaveOutletAsync(IdentitySetup.Session(h), null, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
         group.MapPut("/outlets/{id}", async (ulong id, OutletEdit input, HttpContext h, IOrganizationStore store, CancellationToken ct) => Results.Ok(await store.SaveOutletAsync(IdentitySetup.Session(h), id, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
@@ -23,6 +24,6 @@ public static class OrganizationEndpoints
         {
             await store.UpdateMemberAsync(IdentitySetup.Session(h), id, input, h.TraceIdentifier, ct); return Results.NoContent();
         }).RequireAuthorization("Administrator");
-        if (!app.Services.GetRequiredService<OrganizationSettings>().Enabled) group.ExcludeFromDescription();
+        if (!app.Services.GetRequiredService<OrganizationSettings>().Enabled) context.ExcludeFromDescription();
     }
 }

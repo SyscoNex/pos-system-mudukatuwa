@@ -4,6 +4,8 @@ import {
   api,
   ApiError,
   invalidateTabs,
+  membershipRoleNames,
+  type MembershipRole,
   type Session,
 } from "@/lib/api/identity";
 
@@ -31,7 +33,7 @@ type Member = {
   membershipId: string;
   displayName: string;
   email: string;
-  role: string;
+  role: MembershipRole;
   isActive: boolean;
   identityEnabled: boolean;
   mustChangePassword: boolean;
@@ -231,6 +233,7 @@ export function OrganizationPanel({
         : {
             email: str("email"),
             displayName: str("displayName"),
+            role: str("role"),
             branchIds,
             reason: str("reason"),
           };
@@ -381,7 +384,9 @@ export function OrganizationPanel({
                               : ""}
                         </small>
                       </td>
-                      <td>{isMember(r) ? r.role : r.code}</td>
+                      <td>
+                        {isMember(r) ? membershipRoleNames[r.role] : r.code}
+                      </td>
                       {kind !== "outlets" && (
                         <td>
                           {isMember(r)
@@ -504,23 +509,28 @@ export function OrganizationPanel({
                     {isMember(editing) ? editing.email : ""}. Identity passwords
                     and global disabling remain controlled by SysConex.
                   </p>
-                  <label className="auth-field">
-                    <span>Role</span>
-                    <select
-                      name="role"
-                      defaultValue={isMember(editing) ? editing.role : "STAFF"}
-                    >
-                      <option value="ADMINISTRATOR">Administrator</option>
-                      <option value="STAFF">Staff</option>
-                    </select>
-                  </label>
                 </>
               )}
+              <label className="auth-field">
+                <span>Role</span>
+                <select
+                  name="role"
+                  defaultValue={
+                    editing && isMember(editing) ? editing.role : "STAFF"
+                  }
+                >
+                  {Object.entries(membershipRoleNames).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <fieldset className="org-grants">
-                <legend>Staff outlet assignments</legend>
+                <legend>Outlet assignments</legend>
                 <p>
-                  Administrators can access all ordinary outlets. Staff need
-                  explicit active assignments.
+                  Staff and Cashiers can work at their assigned outlets.
+                  Cashiers get checkout and its customer display.
                 </p>
                 {outlets
                   .filter((b) => b.isActive)

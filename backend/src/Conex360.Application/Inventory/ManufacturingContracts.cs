@@ -11,7 +11,10 @@ public sealed record ProductionInput(Guid OperationId, ulong WarehouseId, ulong 
     DateOnly ProductionDate, string? Reference, string? Notes, IReadOnlyList<ProductionMaterial> Materials, ProductionOutput Output);
 public sealed record ProductionAllocation(int Group, string Sku, string Product, string Unit, decimal EnteredQuantity, decimal Factor,
     decimal BaseQuantity, ulong LotId, string Lot, DateOnly? ExpiresOn,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CarriedValue);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CarriedValue)
+{
+    public ulong? ItemId { get; init; }
+}
 public sealed record ProductionPreview(IReadOnlyList<ProductionAllocation> Materials, decimal BaseOutputQuantity, string OutputSku, string Lot,
     string Currency, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? TotalCost,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? OutputBaseUnitCost);
@@ -19,7 +22,10 @@ public sealed record ProductionRun(ulong Id, string Number, ulong WarehouseId, s
     string? Reference, string OutputSku, string OutputName, decimal OutputQuantity, string OutputUnit, decimal BaseOutputQuantity,
     ulong OutputLotId, string OutputLot, bool Tracked, DateOnly? ExpiresOn, string Currency,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? TotalCost,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? OutputBaseUnitCost);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? OutputBaseUnitCost)
+{
+    public ulong OutputItemId { get; init; }
+}
 public sealed record ProductionDetail(ProductionRun Run, string Operator, string? Notes, IReadOnlyList<ProductionAllocation> Materials);
 
 public interface IManufacturingStore

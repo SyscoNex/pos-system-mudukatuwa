@@ -6,10 +6,11 @@ public static class InventoryEndpoints
 {
     public static void MapInventory(this WebApplication app)
     {
-        var group = app.MapGroup("/api/v1/inventory").RequireAuthorization("Business")
+        var inventory = app.MapGroup("/api/v1/inventory").RequireAuthorization("SelectedBusiness")
             .AddEndpointFilter<CsrfFilter>().AddEndpointFilter<BusinessContextFilter>();
-        group.MapGet("/warehouses", (HttpContext h, IInventoryStore store, CancellationToken ct) =>
+        inventory.MapGet("/warehouses", (HttpContext h, IInventoryStore store, CancellationToken ct) =>
             store.WarehousesAsync(IdentitySetup.Session(h), ct));
+        var group = inventory.MapGroup("").RequireAuthorization("Business");
         group.MapGet("/stock", (ulong? warehouseId, ulong? itemId, ulong? categoryId, string? batch, string? expiry,
             ulong? after, HttpContext h, IInventoryStore store, CancellationToken ct) =>
             store.StockAsync(IdentitySetup.Session(h), new(warehouseId, itemId, categoryId, batch, expiry, after), ct));
@@ -36,7 +37,7 @@ public static class InventoryEndpoints
             }
         }
 
-        if (!app.Services.GetRequiredService<InventorySettings>().Enabled) group.ExcludeFromDescription();
+        if (!app.Services.GetRequiredService<InventorySettings>().Enabled) inventory.ExcludeFromDescription();
         group.MapStockOperations(app.Services.GetRequiredService<InventorySettings>().StockOperationsEnabled);
         app.MapPos(app.Services.GetRequiredService<InventorySettings>().PosEnabled);
         group.MapManufacturing(app.Services.GetRequiredService<InventorySettings>().ManufacturingEnabled);

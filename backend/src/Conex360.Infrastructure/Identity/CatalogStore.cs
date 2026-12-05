@@ -89,6 +89,16 @@ public sealed class CatalogStore(Database database, AuthPolicy auth, CatalogSett
         return new(p, Admin(s) ? units : units.Select(u => u with { PurchasePrice = null }).ToList(), barcodes, Convert.ToString(await Sql.Scalar(c, t, "SELECT currency_code FROM companies WHERE tenant_id=@tenant AND id=@company", ct, Scope(s)))!, Admin(s));
     }
     public Task<ProductDetail> ProductAsync(SessionData s, ulong id, CancellationToken ct) => Scoped(s, false, (c, t, current, now) => Detail(c, t, current, id, ct), ct);
+    public Task CheckProductImageAccessAsync(SessionData session, ulong id, bool write, CancellationToken ct) =>
+        Scoped(session, write, async (c, t, current, _) =>
+        {
+            if (await Sql.Scalar(c, t, """
+                SELECT 1 FROM items WHERE tenant_id=@tenant AND company_id=@company
+                  AND id=@id AND (@admin=1 OR is_active=1)
+                """, ct, [.. Scope(current), ("id", id), ("admin", Admin(current))]) is null)
+                throw Missing();
+            return true;
+        }, ct);
     public Task<ProductDetail> SaveProductAsync(SessionData s, ulong? id, ProductEdit e, string correlation, CancellationToken ct)
     {
         var sku = Code(e.Sku, 60); Text(e.Name, 200, "product name", true); Text(e.Description, 700, "description"); Text(e.Reason, 300, "reason", true);

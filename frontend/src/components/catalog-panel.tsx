@@ -1,4 +1,6 @@
 "use client";
+
+import { ProductImage } from "./product-image";
 import {
   useEffect,
   useRef,
@@ -132,6 +134,7 @@ export function CatalogPanel({
   const [editing, setEditing] = useState<Row | null>(null),
     [unitDrafts, setUnitDrafts] = useState<DraftUnit[]>([]),
     [baseId, setBaseId] = useState("");
+  const [image, setImage] = useState<File | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [formKey, setFormKey] = useState(0);
   useEffect(() => {
@@ -171,6 +174,7 @@ export function CatalogPanel({
     if (busy) return;
     setError("");
     setBusy(true);
+    setImage(null);
     try {
       if (kind === "products" && row) {
         const d = await api<Detail>(
@@ -233,6 +237,16 @@ export function CatalogPanel({
       expectedVersion: editing?.version ?? "0",
       reason: text("reason"),
     };
+    if (
+      kind === "products" &&
+      image &&
+      (image.size > 2 * 1024 * 1024 ||
+        !["image/png", "image/jpeg"].includes(image.type))
+    ) {
+      setError("Choose a PNG or JPEG image up to 2 MiB.");
+      setBusy(false);
+      return;
+    }
     let body: object;
     if (kind === "units")
       body = {
@@ -278,11 +292,36 @@ export function CatalogPanel({
         })),
       };
     try {
-      await api(
+      const saved = await api<Detail>(
         `/catalog/${kind}${editing ? `/${editing.id}` : ""}`,
         { method: editing ? "PUT" : "POST", body: JSON.stringify(body) },
         session.contextVersion,
       );
+      if (kind === "products" && image) {
+        setRows((old) =>
+          [
+            ...old.filter((row) => row.id !== saved.product.id),
+            saved.product,
+          ].sort((a, b) => a.name.localeCompare(b.name)),
+        );
+        try {
+          await api(
+            `/catalog/products/${saved.product.id}/image`,
+            { method: "PUT", body: image },
+            session.contextVersion,
+          );
+        } catch (e) {
+          dialog.current?.close();
+          setError(
+            "Product details saved. " +
+              (e instanceof Error
+                ? e.message
+                : "The image could not be saved.") +
+              " Edit the product to retry.",
+          );
+          return;
+        }
+      }
       dialog.current?.close();
       await refresh();
     } catch (e) {
@@ -310,7 +349,7 @@ export function CatalogPanel({
         <h1>{title}</h1>
         <p>
           {kind === "products"
-            ? "Product identities, explicit units and price defaults. Stock is managed in a later milestone."
+            ? "Browse products and manage their photos, units, and prices."
             : kind === "suppliers"
               ? "Supplier contacts for your business. No payable balances or accounting."
               : kind === "units"
@@ -403,20 +442,46 @@ export function CatalogPanel({
               ? "No matching records."
               : `No ${kind} yet.${admin ? ` Add your first ${singular}.` : " Ask your Administrator to configure the catalogue."}`}
           </p>
+        ) : kind === "products" ? (
+          <ul className="product-card-grid" aria-label="Products">
+            {filtered.filter(hasSku).map((product) => (
+              <li className="catalog-product-card" key={product.id}>
+                <ProductImage
+                  id={product.id}
+                  context={session.contextVersion}
+                  card
+                />
+                <div className="catalog-product-card-body">
+                  <h2>{product.name}</h2>
+                  <p>
+                    {product.sku} · {product.kind}
+                  </p>
+                  <div className="catalog-product-card-actions">
+                    <span
+                      className={`org-badge ${product.isActive ? "active" : ""}`}
+                    >
+                      {product.isActive ? "Active" : "Inactive"}
+                    </span>
+                    <button
+                      className="auth-text-link"
+                      disabled={busy}
+                      onClick={() => void open(product)}
+                    >
+                      {admin ? "Edit" : "View"}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
           <div className="organization-table-wrap">
             <table className="organization-table">
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>{kind === "products" ? "SKU" : "Code"}</th>
-                  <th>
-                    {kind === "products"
-                      ? "Type"
-                      : kind === "units"
-                        ? "Measure"
-                        : "Details"}
-                  </th>
+                  <th>Code</th>
+                  <th>{kind === "units" ? "Measure" : "Details"}</th>
                   <th>Status</th>
                   <th aria-label="Actions" />
                 </tr>
@@ -487,6 +552,34 @@ export function CatalogPanel({
           </div>
         )}
         <form onSubmit={save} key={formKey}>
+          {kind === "products" && (
+            <div className="product-image-editor">
+              <ProductImage
+                id={editing?.id}
+                context={session.contextVersion}
+                large
+                file={image}
+              />
+              {admin && (
+                <Field
+                  label={editing ? "Replace product image" : "Product image"}
+                >
+                  <input
+                    type="file"
+                    name="image"
+                    accept="image/png,image/jpeg"
+                    disabled={busy}
+                    onChange={(event) =>
+                      setImage(event.currentTarget.files?.[0] ?? null)
+                    }
+                  />
+                  <small>
+                    Optional. PNG or JPEG, up to 2 MiB and 2048 × 2048 pixels.
+                  </small>
+                </Field>
+              )}
+            </div>
+          )}
           <fieldset disabled={!admin || busy} className="catalog-fields">
             <div className="settings-fields">
               <Field label="Name">

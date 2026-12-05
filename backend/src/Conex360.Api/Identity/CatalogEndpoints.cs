@@ -1,7 +1,10 @@
 using Conex360.Application.Catalog;
 using Conex360.Domain.Identity;
+using Conex360.Infrastructure.Identity;
 
 namespace Conex360.Api.Identity;
+
+internal sealed class ProductImageRead;
 
 public static class CatalogEndpoints
 {
@@ -16,19 +19,36 @@ public static class CatalogEndpoints
     };
     public static void MapCatalog(this WebApplication app)
     {
-        var g = app.MapGroup("/api/v1/catalog").RequireAuthorization("Business").AddEndpointFilter<CsrfFilter>().AddEndpointFilter<BusinessContextFilter>();
-        g.MapGet("/units", async (HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.UnitsAsync(IdentitySetup.Session(h), ct)));
+        var checkout = app.MapGroup("/api/v1/catalog").RequireAuthorization("SelectedBusiness").AddEndpointFilter<CsrfFilter>().AddEndpointFilter<BusinessContextFilter>();
+        var g = checkout.MapGroup("").RequireAuthorization("Business");
+        checkout.MapGet("/units", async (HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.UnitsAsync(IdentitySetup.Session(h), ct)));
         g.MapPost("/units", async (UnitEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.SaveUnitAsync(IdentitySetup.Session(h), null, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
         g.MapPut("/units/{id}", async (ulong id, UnitEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.SaveUnitAsync(IdentitySetup.Session(h), id, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
         g.MapPost("/units/defaults", async (HttpContext h, ICatalogStore store, CancellationToken ct) => { await store.InitializeUnitsAsync(IdentitySetup.Session(h), h.TraceIdentifier, ct); return Results.NoContent(); }).RequireAuthorization("Administrator");
         g.MapGet("/categories", async (HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.CategoriesAsync(IdentitySetup.Session(h), ct)));
         g.MapPost("/categories", async (CategoryEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.SaveCategoryAsync(IdentitySetup.Session(h), null, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
         g.MapPut("/categories/{id}", async (ulong id, CategoryEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.SaveCategoryAsync(IdentitySetup.Session(h), id, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
-        g.MapGet("/products", async (HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.ProductsAsync(IdentitySetup.Session(h), ct)));
-        g.MapGet("/products/{id}", async (ulong id, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(View(await store.ProductAsync(IdentitySetup.Session(h), id, ct))));
+        checkout.MapGet("/products", async (HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.ProductsAsync(IdentitySetup.Session(h), ct)));
+        checkout.MapGet("/products/{id}", async (ulong id, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(View(await store.ProductAsync(IdentitySetup.Session(h), id, ct))));
+        checkout.MapGet("/products/{id}/image", async (ulong id, HttpContext h, ICatalogStore store, ProductImageStore images, CancellationToken ct) =>
+        {
+            var session = IdentitySetup.Session(h);
+            await store.CheckProductImageAccessAsync(session, id, false, ct);
+            var member = session.Selected!;
+            var image = images.Open(member.TenantId, member.CompanyId, id);
+            return image is null ? Results.NotFound() : Results.File(image, "image/png");
+        }).WithMetadata(new ProductImageRead());
+        g.MapPut("/products/{id}/image", async (ulong id, HttpContext h, ICatalogStore store, ProductImageStore images, CancellationToken ct) =>
+        {
+            var session = IdentitySetup.Session(h);
+            await store.CheckProductImageAccessAsync(session, id, true, ct);
+            var member = session.Selected!;
+            await images.SaveAsync(member.TenantId, member.CompanyId, id, h.Request.Body, ct);
+            return Results.NoContent();
+        }).RequireAuthorization("Administrator");
         g.MapPost("/products", async (ProductEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(View(await store.SaveProductAsync(IdentitySetup.Session(h), null, input, h.TraceIdentifier, ct)))).RequireAuthorization("Administrator");
         g.MapPut("/products/{id}", async (ulong id, ProductEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(View(await store.SaveProductAsync(IdentitySetup.Session(h), id, input, h.TraceIdentifier, ct)))).RequireAuthorization("Administrator");
-        g.MapGet("/barcode", async (string value, HttpContext h, ICatalogStore store, CancellationToken ct) =>
+        checkout.MapGet("/barcode", async (string value, HttpContext h, ICatalogStore store, CancellationToken ct) =>
         {
             var detail = await store.BarcodeAsync(IdentitySetup.Session(h), value, ct);
             return Results.Ok(new { matchedItemUnitId = detail.Barcodes.Single(b => b.IsActive && string.Equals(b.Value, value, StringComparison.Ordinal)).ItemUnitId, detail = View(detail) });
@@ -41,6 +61,6 @@ public static class CatalogEndpoints
         });
         g.MapPost("/suppliers", async (SupplierEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.SaveSupplierAsync(IdentitySetup.Session(h), null, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
         g.MapPut("/suppliers/{id}", async (ulong id, SupplierEdit input, HttpContext h, ICatalogStore store, CancellationToken ct) => Results.Ok(await store.SaveSupplierAsync(IdentitySetup.Session(h), id, input, h.TraceIdentifier, ct))).RequireAuthorization("Administrator");
-        if (!app.Services.GetRequiredService<CatalogSettings>().Enabled) g.ExcludeFromDescription();
+        if (!app.Services.GetRequiredService<CatalogSettings>().Enabled) checkout.ExcludeFromDescription();
     }
 }

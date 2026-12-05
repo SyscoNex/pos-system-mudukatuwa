@@ -101,6 +101,7 @@ app.MapIdentity();
 app.MapOrganization();
 app.MapCatalog();
 app.MapInventory();
+app.MapReports();
 app.MapFallback("/{**path}", () => Results.NotFound()).AllowAnonymous();
 app.Run();
 

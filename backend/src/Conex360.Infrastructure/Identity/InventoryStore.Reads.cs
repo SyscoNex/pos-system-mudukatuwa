@@ -82,20 +82,21 @@ public sealed partial class InventoryStore
             var header = await s.One(DocumentQuery + WarehouseAccess + " AND d.id=@id",
                 r => new { Document = Summary(r), Notes = Sql.Text(r, "notes") }, ("id", id)) ?? throw Missing();
             var lines = await s.List("""
-                SELECT sku,item_name,unit_name,lot_code,supplier_lot,manufactured_on,expires_on,stock_condition,entered_quantity,
+                SELECT item_id,sku,item_name,unit_name,lot_code,supplier_lot,manufactured_on,expires_on,stock_condition,entered_quantity,
                   conversion_factor,base_quantity,CASE WHEN @admin=1 AND @type<>'PROD' THEN entered_unit_cost END AS visible_cost,
                   CASE WHEN @admin=1 THEN carried_value END AS visible_value
                 FROM document_lines WHERE tenant_id=@tenant AND company_id=@company AND document_id=@id ORDER BY line_number
                 """, r => new PostedLine(r.GetString("sku"), r.GetString("item_name"), r.GetString("unit_name"), r.GetString("lot_code"),
                 Sql.Text(r, "supplier_lot"), Day(r, "manufactured_on"), Day(r, "expires_on"), r.GetString("stock_condition"),
                 r.GetDecimal("entered_quantity"), r.GetDecimal("conversion_factor"), r.GetDecimal("base_quantity"),
-                Amount(r, "visible_cost"), Amount(r, "visible_value")), ("id", id), ("type", header.Document.Type));
+                Amount(r, "visible_cost"), Amount(r, "visible_value"))
+            { ItemId = r.GetUInt64("item_id") }, ("id", id), ("type", header.Document.Type));
             return new ReceiptDetail(header.Document, header.Notes, lines);
         }, ct);
 
     public Task<IReadOnlyList<StockMovement>> MovementsAsync(SessionData session, ulong? warehouseId, ulong? before, CancellationToken ct) =>
         InScope(session, false, s => s.List("""
-            SELECT e.id,e.document_id,d.document_number,d.warehouse_name,dl.sku,dl.lot_code,e.stock_condition,d.posted_at,e.quantity_base,
+            SELECT e.id,e.document_id,e.item_id,d.document_number,d.warehouse_name,dl.sku,dl.lot_code,e.stock_condition,d.posted_at,e.quantity_base,
                 CASE WHEN @admin=1 THEN e.value_delta END AS visible_value
             FROM stock_entries e
             JOIN documents d ON d.tenant_id=e.tenant_id AND d.company_id=e.company_id AND d.id=e.document_id
@@ -105,7 +106,8 @@ public sealed partial class InventoryStore
             """ + WarehouseAccess + " AND (@warehouse IS NULL OR w.id=@warehouse) AND (@before IS NULL OR e.id<@before) ORDER BY e.id DESC LIMIT 50",
             r => new StockMovement(r.GetUInt64("id"), r.GetUInt64("document_id"), r.GetString("document_number"), r.GetString("warehouse_name"),
                 r.GetString("sku"), r.GetString("lot_code"), r.GetString("stock_condition"), Sql.Date(r, "posted_at")!.Value,
-                r.GetDecimal("quantity_base"), Amount(r, "visible_value")), ("warehouse", warehouseId), ("before", before)), ct);
+                r.GetDecimal("quantity_base"), Amount(r, "visible_value"))
+            { ItemId = r.GetUInt64("item_id") }, ("warehouse", warehouseId), ("before", before)), ct);
 
     public Task<IReadOnlyList<BalanceDifference>> ReconcileAsync(SessionData session, ulong? warehouseId, ulong? after, CancellationToken ct) =>
         InScope(session, true, s => BalanceDifferences(s, warehouseId, after), ct);

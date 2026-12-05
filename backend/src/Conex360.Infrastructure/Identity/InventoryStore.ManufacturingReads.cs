@@ -8,7 +8,7 @@ public sealed partial class InventoryStore
 {
     private const string ProductionSelect = """
         SELECT d.id,d.document_number,d.warehouse_id,d.warehouse_name,d.business_date,p.production_reference,
-          o.sku,o.item_name,o.entered_quantity,o.unit_code,o.base_quantity,o.lot_id,o.lot_code,
+          o.item_id,o.sku,o.item_name,o.entered_quantity,o.unit_code,o.base_quantity,o.lot_id,o.lot_code,
           l.tracking_mode,o.expires_on,d.currency_code,
           CASE WHEN @admin=1 THEN d.operational_total END AS visible_total,u.display_name,d.notes
         FROM production_events p
@@ -29,7 +29,8 @@ public sealed partial class InventoryStore
             Day(r, "business_date")!.Value, Sql.Text(r, "production_reference"), r.GetString("sku"), r.GetString("item_name"),
             r.GetDecimal("entered_quantity"), r.GetString("unit_code"), quantity, r.GetUInt64("lot_id"), r.GetString("lot_code"),
             r.GetString("tracking_mode") == "LOT", Day(r, "expires_on"), r.GetString("currency_code"), total,
-            total.HasValue ? AverageProductionCost(total.Value, quantity) : null);
+            total.HasValue ? AverageProductionCost(total.Value, quantity) : null)
+        { OutputItemId = r.GetUInt64("item_id") };
     }
 
     public Task<IReadOnlyList<ProductionRun>> ProductionRunsAsync(SessionData session, ulong? warehouse, ulong? inputLot,
@@ -53,13 +54,14 @@ public sealed partial class InventoryStore
                 ?? throw Missing();
             var materials = await s.List("""
                 SELECT production_input_group,sku,item_name,unit_code,entered_quantity,conversion_factor,
-                  base_quantity,lot_id,lot_code,expires_on,CASE WHEN @admin=1 THEN carried_value END AS visible_value
+                  base_quantity,lot_id,lot_code,expires_on,item_id,CASE WHEN @admin=1 THEN carried_value END AS visible_value
                 FROM document_lines
                 WHERE tenant_id=@tenant AND company_id=@company AND document_id=@id AND production_role='INPUT'
                 ORDER BY production_input_group,line_number
                 """, r => new ProductionAllocation(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3),
                     r.GetDecimal(4), r.GetDecimal(5), r.GetDecimal(6), r.GetUInt64(7), r.GetString(8), Day(r, "expires_on"),
-                    Amount(r, "visible_value")), ("id", id));
+                    Amount(r, "visible_value"))
+            { ItemId = r.GetUInt64("item_id") }, ("id", id));
             return new ProductionDetail(header.Run, header.Operator, header.Notes, materials);
         }, ct);
 

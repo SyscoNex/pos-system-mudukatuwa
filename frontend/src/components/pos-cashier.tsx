@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductImage } from "./product-image";
+
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, ApiError, type Business, type Session } from "@/lib/api/identity";
@@ -84,12 +86,17 @@ export function PosCashier({
   const admin = session.memberships.some(
     (x) => x.id === session.selectedMembershipId && x.role === "ADMINISTRATOR",
   );
+  const cashier = session.memberships.some(
+    (x) => x.id === session.selectedMembershipId && x.role === "CASHIER",
+  );
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [warehouse, setWarehouse] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [units, setUnits] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customers, setCustomers] = useState<Pick<Customer, "id" | "name">[]>(
+    [],
+  );
   const [customer, setCustomer] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -202,7 +209,7 @@ export function PosCashier({
   useEffect(() => {
     let live = true;
     const timer = window.setTimeout(() => {
-      void api<Customer[]>(
+      void api<Pick<Customer, "id" | "name">[]>(
         "/pos/customers?search=" + encodeURIComponent(customerSearch),
         {},
         context,
@@ -497,7 +504,7 @@ export function PosCashier({
           <h1>Cashier checkout</h1>
         </div>
         <div>
-          <Link href="/pos/sales">Sales history</Link>
+          {!cashier && <Link href="/pos/sales">Sales history</Link>}
           <button type="button" disabled={loading} onClick={display.open}>
             Open Customer Display
           </button>
@@ -584,7 +591,12 @@ export function PosCashier({
                               });
                           }}
                         >
-                          {p.name} · {p.sku}
+                          <span className="product-with-image">
+                            <ProductImage id={p.id} context={context} />
+                            <span>
+                              {p.name} · {p.sku}
+                            </span>
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -594,7 +606,13 @@ export function PosCashier({
                 {lines.map((line, index) => (
                   <div className="pos-line" key={line.id}>
                     <div>
-                      <strong>{line.item.product.name}</strong>
+                      <span className="product-with-image">
+                        <ProductImage
+                          id={line.item.product.id}
+                          context={context}
+                        />
+                        <strong>{line.item.product.name}</strong>
+                      </span>
                       <p>
                         {line.item.product.sku} · {business.currencyCode}{" "}
                         {
@@ -726,9 +744,15 @@ export function PosCashier({
                     ))}
                   </select>
                 </label>
-                <Link href="/settings/customers" target="_blank" rel="noopener">
-                  Manage customers
-                </Link>
+                {!cashier && (
+                  <Link
+                    href="/settings/customers"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Manage customers
+                  </Link>
+                )}
                 {admin && (
                   <details>
                     <summary>Discount settings</summary>

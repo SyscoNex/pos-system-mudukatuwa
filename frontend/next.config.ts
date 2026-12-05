@@ -30,6 +30,8 @@ const config: NextConfig = {
       ...[
         "/login",
         "/app",
+        "/dashboard",
+        "/reports/:path*",
         "/settings/:path*",
         "/inventory/:path*",
         "/pos",

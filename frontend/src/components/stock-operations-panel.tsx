@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductImage } from "./product-image";
+
 import Link from "next/link";
 import {
   useCallback,
@@ -173,6 +175,7 @@ function ProductInput({
   const product = detail?.product.id === productId ? detail.product : undefined;
   return (
     <div className="settings-fields">
+      {productId && <ProductImage id={productId} context={context} />}
       {!fixed ? (
         <label className="auth-field">
           <span>Product</span>

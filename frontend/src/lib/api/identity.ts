@@ -1,9 +1,16 @@
+export const membershipRoleNames = {
+  ADMINISTRATOR: "Administrator",
+  STAFF: "Staff",
+  CASHIER: "Cashier",
+} as const;
+export type MembershipRole = keyof typeof membershipRoleNames;
+
 export type Session = {
   user: { publicId: string; displayName: string; mustChangePassword: boolean };
   memberships: {
     id: string;
     businessName: string;
-    role: "ADMINISTRATOR" | "STAFF";
+    role: MembershipRole;
   }[];
   selectedMembershipId: string | null;
   contextVersion: string;
@@ -87,6 +94,8 @@ export function safeReturnPath(value: string | null): string {
     return value;
   return [
     "/app",
+    "/dashboard",
+    "/reports",
     "/settings/business",
     "/settings/customers",
     "/pos",

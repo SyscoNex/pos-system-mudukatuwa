@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Building2,
-  Check,
   ChevronDown,
   CircleUserRound,
   KeyRound,
@@ -27,6 +26,7 @@ import {
   invalidateTabs,
   sessionInvalidations,
   safeReturnPath,
+  membershipRoleNames,
   type Business,
   type Session,
 } from "@/lib/api/identity";
@@ -39,6 +39,7 @@ import {
 import { CatalogPanel } from "./catalog-panel";
 import { InventoryPanel, type InventoryMode } from "./inventory-panel";
 import { StockOperationsPanel, type StockMode } from "./stock-operations-panel";
+import { ReportsPanel } from "./reports-panel";
 import { PosCashier } from "./pos-cashier";
 import { PosSales } from "./pos-sales";
 import { PosCustomers } from "./pos-customers";
@@ -47,6 +48,7 @@ type Mode =
   | "pos"
   | "sales"
   | "customers"
+  | "reports"
   | "manufacturing"
   | "login"
   | "home"
@@ -91,12 +93,26 @@ function clearPendingCheckout() {
   }
 }
 
+function isCashier(session: Session | null) {
+  return (
+    session?.memberships.some(
+      (m) => m.id === session.selectedMembershipId && m.role === "CASHIER",
+    ) ?? false
+  );
+}
+
+function cashierCanOpen(mode: Mode) {
+  return mode === "pos" || mode === "password" || mode === "select";
+}
+
 export function AuthWorkspace({
   mode,
   inventoryDocumentId,
+  reportKey,
 }: {
   mode: Mode;
   inventoryDocumentId?: string;
+  reportKey?: string;
 }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
@@ -125,7 +141,9 @@ export function AuthWorkspace({
             s.user.mustChangePassword
               ? "/account/password"
               : s.selectedMembershipId
-                ? "/app"
+                ? isCashier(s)
+                  ? "/pos"
+                  : "/app"
                 : "/select-business",
           );
           return;
@@ -143,6 +161,10 @@ export function AuthWorkspace({
           return;
         }
         if (s.selectedMembershipId && !s.user.mustChangePassword) {
+          if (isCashier(s) && !cashierCanOpen(mode)) {
+            router.replace("/pos");
+            return;
+          }
           try {
             const outlets = await api<OutletContext>(
               "/organization/context",
@@ -286,6 +308,7 @@ export function AuthWorkspace({
     (m) => m.id === session.selectedMembershipId,
   );
   const admin = membership?.role === "ADMINISTRATOR";
+  const cashier = isCashier(session);
   const logout = () =>
     void action(async () => {
       await api<void>("/auth/logout", { method: "POST" });
@@ -366,11 +389,13 @@ export function AuthWorkspace({
                     ? "/account/password"
                     : !s.selectedMembershipId
                       ? "/select-business"
-                      : safeReturnPath(
-                          new URLSearchParams(window.location.search).get(
-                            "returnTo",
+                      : isCashier(s)
+                        ? "/pos"
+                        : safeReturnPath(
+                            new URLSearchParams(window.location.search).get(
+                              "returnTo",
+                            ),
                           ),
-                        ),
                 );
               })}
             >
@@ -433,6 +458,8 @@ export function AuthWorkspace({
       </main>
     );
 
+  if (cashier && !cashierCanOpen(mode)) return null;
+
   return (
     <div
       className="private-workspace"
@@ -454,23 +481,28 @@ export function AuthWorkspace({
               Point of sale
             </Link>
           )}
-          {session.selectedMembershipId && !session.user.mustChangePassword && (
-            <Link
-              href="/inventory/manufacturing"
-              aria-current={mode === "manufacturing" ? "page" : undefined}
-            >
-              <LayoutGrid size={18} /> Manufacturing
-            </Link>
-          )}
-          {session.selectedMembershipId && !session.user.mustChangePassword && (
-            <Link
-              href="/inventory"
-              aria-current={mode === "inventory" ? "page" : undefined}
-            >
-              <LayoutGrid size={18} /> Inventory
-            </Link>
-          )}
-          {!session.user.mustChangePassword &&
+          {!cashier &&
+            session.selectedMembershipId &&
+            !session.user.mustChangePassword && (
+              <Link
+                href="/inventory/manufacturing"
+                aria-current={mode === "manufacturing" ? "page" : undefined}
+              >
+                <LayoutGrid size={18} /> Manufacturing
+              </Link>
+            )}
+          {!cashier &&
+            session.selectedMembershipId &&
+            !session.user.mustChangePassword && (
+              <Link
+                href="/inventory"
+                aria-current={mode === "inventory" ? "page" : undefined}
+              >
+                <LayoutGrid size={18} /> Inventory
+              </Link>
+            )}
+          {!cashier &&
+            !session.user.mustChangePassword &&
             session.selectedMembershipId &&
             (["products", "categories", "units", "suppliers"] as const).map(
               (page) => (
@@ -500,10 +532,23 @@ export function AuthWorkspace({
                     : "Users & access"}
               </Link>
             ))}
-          <Link href="/app" aria-current={mode === "home" ? "page" : undefined}>
-            <LayoutGrid size={18} />
-            Overview
-          </Link>
+          {!cashier && (
+            <Link
+              href="/app"
+              aria-current={mode === "home" ? "page" : undefined}
+            >
+              <LayoutGrid size={18} />
+              Dashboard
+            </Link>
+          )}
+          {!cashier && !session.user.mustChangePassword && (
+            <Link
+              href="/reports"
+              aria-current={mode === "reports" ? "page" : undefined}
+            >
+              Reports
+            </Link>
+          )}
           {admin && !session.user.mustChangePassword && (
             <Link
               href="/settings/business"
@@ -553,11 +598,9 @@ export function AuthWorkspace({
                   "Conex360 workspace"}
               </strong>
               <span>
-                {membership?.role === "ADMINISTRATOR"
-                  ? "Administrator"
-                  : membership
-                    ? "Staff"
-                    : "Choose your business"}
+                {membership
+                  ? membershipRoleNames[membership.role]
+                  : "Choose your business"}
               </span>
             </div>
           </div>
@@ -649,61 +692,13 @@ export function AuthWorkspace({
             <OrganizationPanel kind={mode} session={session} />
           )}
           {feedback}
-          {mode === "home" && (
-            <>
-              <div className="private-page-heading">
-                <span className="auth-eyebrow">YOUR WORKSPACE</span>
-                <h1>Welcome, {session.user.displayName.split(" ")[0]}.</h1>
-                <p>A good day starts with the essentials.</p>
-              </div>
-              <section className="workspace-welcome">
-                <div>
-                  <span className="auth-icon">
-                    <Check size={24} />
-                  </span>
-                  <h2>Your business is connected.</h2>
-                  <p>
-                    Manage your business profile and keep your account secure.
-                    Operational modules will appear here as they become
-                    available.
-                  </p>
-                  {admin && (
-                    <Link className="auth-primary" href="/settings/business">
-                      Review business settings
-                      <ArrowRight size={18} />
-                    </Link>
-                  )}
-                </div>
-                <div className="welcome-grid" aria-hidden="true">
-                  <Building2 size={70} />
-                  <span>{business?.displayName}</span>
-                </div>
-              </section>
-              <div className="private-cards">
-                <section>
-                  <ShieldCheck />
-                  <h3>Account security</h3>
-                  <p>
-                    Update your password and sign out when you finish using a
-                    shared computer.
-                  </p>
-                  <Link className="auth-text-link" href="/account/password">
-                    Manage password →
-                  </Link>
-                </section>
-                <section>
-                  <Building2 />
-                  <h3>Business essentials</h3>
-                  <p>
-                    {business?.timezone} · {business?.currencyCode}
-                  </p>
-                  <p>
-                    Your stock and sales workspace is being prepared in the next
-                    milestones.
-                  </p>
-                </section>
-              </div>
-            </>
+          {(mode === "home" || mode === "reports") && business && (
+            <ReportsPanel
+              key={session.contextVersion + mode + (reportKey ?? "")}
+              session={session}
+              business={business}
+              reportKey={mode === "home" ? "dashboard" : reportKey}
+            />
           )}
           {mode === "password" && (
             <>
@@ -737,7 +732,11 @@ export function AuthWorkspace({
                     setBusiness(null);
                     invalidateTabs();
                     router.replace(
-                      s.selectedMembershipId ? "/app" : "/select-business",
+                      s.selectedMembershipId
+                        ? isCashier(s)
+                          ? "/pos"
+                          : "/app"
+                        : "/select-business",
                     );
                     router.refresh();
                   })}
@@ -810,7 +809,9 @@ export function AuthWorkspace({
                         router.replace(
                           s.user.mustChangePassword
                             ? "/account/password"
-                            : "/app",
+                            : isCashier(s)
+                              ? "/pos"
+                              : "/app",
                         );
                         router.refresh();
                       })
@@ -819,9 +820,7 @@ export function AuthWorkspace({
                     <Building2 />
                     <span>
                       <strong>{m.businessName}</strong>
-                      <small>
-                        {m.role === "ADMINISTRATOR" ? "Administrator" : "Staff"}
-                      </small>
+                      <small>{membershipRoleNames[m.role]}</small>
                     </span>
                     <ArrowRight size={18} />
                   </button>

@@ -15,8 +15,10 @@ public sealed class GlobalExceptionHandler(
     {
         var isInvalid = exception is BadHttpRequestException or ValidationException;
         var failure = exception as AppFailure;
-        var unavailable = exception is MySqlException or IOException;
-        var status = failure?.Status ?? (unavailable ? 503 : isInvalid ? 400 : 500);
+        var unavailable = !isInvalid && exception is MySqlException or IOException;
+        var status = failure?.Status ?? (exception is BadHttpRequestException badRequest
+            ? badRequest.StatusCode
+            : isInvalid ? 400 : unavailable ? 503 : 500);
         if (isInvalid)
         {
             logger.LogWarning("Invalid request with {ExceptionType}; trace {TraceId}",

@@ -13,7 +13,7 @@ public sealed record OutletEdit([Required, MaxLength(40)] string Code, [Required
 public sealed record WarehouseEdit(ulong BranchId, [Required, MaxLength(60)] string Code, [Required, MaxLength(200)] string Name,
     [MaxLength(500)] string? Description, bool IsActive, bool IsDefault, ulong? ReplacementWarehouseId, ulong ExpectedVersion, [Required, MaxLength(300)] string Reason);
 public sealed record CreateStaff([Required, MaxLength(254)] string Email, [Required, MaxLength(120)] string DisplayName,
-    IReadOnlyList<ulong> BranchIds, [Required, MaxLength(300)] string Reason);
+    IReadOnlyList<ulong> BranchIds, [Required, MaxLength(300)] string Reason, string Role = MembershipRoles.Staff);
 public sealed record MemberEdit([Required] string Role, bool IsActive, IReadOnlyList<ulong> BranchIds, ulong ExpectedVersion, [Required, MaxLength(300)] string Reason);
 public sealed record InitialCredential(ulong MembershipId, string Email, string TemporaryPassword);
 public sealed record LinkExistingMembership(Guid TenantPublicId, Guid UserPublicId, string Email, string Role, string OperatorReference, string ConsentReference);

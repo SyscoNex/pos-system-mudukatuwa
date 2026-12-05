@@ -1,5 +1,5 @@
 # Owner approved this isolated target and synthetic tests on 28 November 2026.
-name: conex360-auth-review
+name: conex360
 services:
   mysql:
     profiles: [database-approved]

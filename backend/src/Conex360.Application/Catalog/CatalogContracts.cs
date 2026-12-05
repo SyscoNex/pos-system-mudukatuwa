@@ -27,6 +27,7 @@ public interface ICatalogStore
     Task<Category> SaveCategoryAsync(SessionData session, ulong? id, CategoryEdit edit, string correlation, CancellationToken ct);
     Task<IReadOnlyList<Product>> ProductsAsync(SessionData session, CancellationToken ct);
     Task<ProductDetail> ProductAsync(SessionData session, ulong id, CancellationToken ct);
+    Task CheckProductImageAccessAsync(SessionData session, ulong id, bool write, CancellationToken ct);
     Task<ProductDetail> SaveProductAsync(SessionData session, ulong? id, ProductEdit edit, string correlation, CancellationToken ct);
     Task<ProductDetail> BarcodeAsync(SessionData session, string value, CancellationToken ct);
     Task<decimal> ConvertAsync(SessionData session, ulong productId, ConversionInput input, CancellationToken ct);
